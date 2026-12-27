@@ -2,6 +2,15 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [2.0.0] - 2026-12-28
+### Changed
+- **Neo-Brutalist Aurora Bento Redesign:** Complete visual overhaul matching the 5-screen design spec — warm ivory cream (`#FFF9F0`) bento cards with ink-black (`#1A0F26`) borders and offset shadows, sunset aurora halftone focal zones (`#200B33` → `#A3206D` → `#FF5033` → `#FF9E22`), Space Grotesk + JetBrains Mono typography, and a persistent 4-tab bottom navigation bar (`Discovery`, `Files`, `Room`, `Settings`).
+- **Screen 01 — Device Radar & Discovery:** Orbital radar with glowing SVG connection rays, sticker-style device badges, quick `Auto-Save` toggle tile, and `Same Wi-Fi / LAN` status tile.
+- **Screen 02 — File Selection & Staging Hub:** Category filter chips (`Photos`, `Videos`, `Docs`, `Audio`, `Clipboard`), dashed aurora drag-and-drop zone with thumbnail previews, individual remove buttons, live target selector, clipboard paste/beam pane, and chunky golden send CTA.
+- **Screen 03 — Active P2P File Transfer:** Circular glowing SVG progress ring, animated sender-to-receiver connection beam, live speed, peak speed, ETA, mini file bar, plus **Pause / Resume** and two-way **Cancel** controls.
+- **Screen 04 — Transfer Complete & Feed:** Golden celebration badge on batch completion, 2-column received files bento grid (with image previews, `Auto-Saved` badges, `Save Again`, and mobile `Files` share sheet), text snippet copy cards, quick action tiles (`View Folder`, `Share Link`, `Auto-save`), and `DONE` CTA.
+- **Screen 05 — Room Hub & Network Settings:** Sunset aurora QR card with `Copy Room Link`, connected devices sub-tray, chunky `Auto-Save` and **new `Allow Remote Relay`** switches, `Save Folder` configurator, and live measured WebSocket ping latency (`ms ping`).
+
 ## [1.7.2] - 2026-12-28
 ### Changed
 - Entering a room code now automatically closes the **Pair Across Different Networks** modal and returns you straight to the radar (with a `Joined Room` toast). Tap the `Room:` button anytime if you need the QR code or invite link again.
