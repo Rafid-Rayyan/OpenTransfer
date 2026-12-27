@@ -400,6 +400,8 @@
     })(),
     saveDirHandle: null,
     saveDirPerm: "none", // "none" | "prompt" | "granted"
+    pendingJoinClose: false,
+    autoCloseOnRoomPeer: false,
     received: [],
   };
 
@@ -707,6 +709,17 @@
     renderRadar();
     updateSelectedConnBadge();
 
+    if (
+      state.autoCloseOnRoomPeer &&
+      state.room &&
+      !roomModal.classList.contains("hidden") &&
+      deduped.some((p) => p.viaRoom === state.room)
+    ) {
+      state.autoCloseOnRoomPeer = false;
+      roomModal.classList.add("hidden");
+      toast(`Connected in Room ${state.room}!`, "ok");
+    }
+
     if (state.selectedPeerId && !activeIds.has(state.selectedPeerId)) {
       state.selectedPeerId = null;
       sendPanel.classList.add("hidden");
@@ -811,8 +824,17 @@
         state.room = msg.room;
         updateRoomUI();
         renderRoomModal();
+        if (state.pendingJoinClose) {
+          state.pendingJoinClose = false;
+          state.autoCloseOnRoomPeer = false;
+          joinCodeInput.value = "";
+          roomModal.classList.add("hidden");
+          toast(`Joined Room ${msg.room}!`, "ok");
+        }
       } else if (msg.type === "room-left") {
         state.room = null;
+        state.pendingJoinClose = false;
+        state.autoCloseOnRoomPeer = false;
         updateRoomUI();
         renderRoomModal();
       } else if (msg.type === "signal") {
@@ -2258,11 +2280,18 @@
     empty.textContent = "Nothing received yet. Tap any glowing device above to send!";
     recvList.appendChild(empty);
   });
-  roomBtn.addEventListener("click", () => { renderRoomModal(); roomModal.classList.remove("hidden"); });
+  roomBtn.addEventListener("click", () => {
+    state.autoCloseOnRoomPeer = false;
+    state.pendingJoinClose = false;
+    renderRoomModal();
+    roomModal.classList.remove("hidden");
+  });
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", () => $(el.dataset.close).classList.add("hidden")));
   createRoomBtn.addEventListener("click", async () => {
     const r = await fetch("/api/new-room").then((x) => x.json());
     if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+      state.pendingJoinClose = false;
+      state.autoCloseOnRoomPeer = true;
       state.ws.send(JSON.stringify({ type: "join-room", room: r.room }));
     }
   });
@@ -2270,6 +2299,8 @@
     e.preventDefault();
     const code = joinCodeInput.value.trim();
     if (code && state.ws && state.ws.readyState === WebSocket.OPEN) {
+      state.pendingJoinClose = true;
+      state.autoCloseOnRoomPeer = false;
       state.ws.send(JSON.stringify({ type: "join-room", room: code }));
     }
   });

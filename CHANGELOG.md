@@ -2,6 +2,11 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [1.7.2] - 2026-12-28
+### Changed
+- Entering a room code now automatically closes the **Pair Across Different Networks** modal and returns you straight to the radar (with a `Joined Room` toast). Tap the `Room:` button anytime if you need the QR code or invite link again.
+- Creating a new room still displays the QR/link for sharing, and automatically closes once the other device connects into the room.
+
 ## [1.7.1] - 2026-12-28
 ### Changed
 - Removed advice telling iPhone/Android users to change their global browser Downloads folder in the folder guide modal and README. Mobile guidance now clearly explains the browser sandbox limit vs. native apps (like LocalSend) and points users to **Save to Files** while keeping normal **Downloads** untouched.
