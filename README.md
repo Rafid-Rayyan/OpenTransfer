@@ -4,7 +4,7 @@
 
 Just open the website on any two devices — **no app download, no account, no VPN**.
 
-[![Version](https://img.shields.io/badge/version-1.7.0-38bdf8.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.7.1-38bdf8.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.12%2B-34d399.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![License](https://img.shields.io/badge/license-MIT-a78bfa.svg)](LICENSE)
@@ -27,7 +27,7 @@ Try it immediately on your phone and laptop: **https://opentransfer-theta.vercel
 - **Two-Way Live Progress Bars** — Both sender and receiver see live percentage, bytes transferred, speed, and ETA. On mobile, incoming transfers appear in a pinned top floating banner so you never miss them.
 - **Two-Way Mid-Transfer Cancel** — Either the sender or receiver can cancel a transfer midway. Sending stops immediately (skipping remaining files in a batch) and the other device displays a clear **CANCELLED** status banner and toast.
 - **Text & Multi-File Transfer** — Beam large text snippets, links, or multi-thousand-word prompts with one-click copy, or send multiple files (with inline image previews on receive).
-- **Auto-Download & `OpenTransfer` Folder Saving** — Incoming files automatically download on completion (with an **Auto-save: ON/OFF** toggle). On desktop **Chrome/Edge**, tap **Set OpenTransfer Folder** once to save every received file directly into `Downloads\OpenTransfer\` (persisted via IndexedDB, with automatic filename collision numbering). On **iPhone/Android/Firefox**, browsers block websites from silently creating OS subfolders, so OpenTransfer provides an in-app 2-tap folder guide plus a **Save to Files** (Web Share API) button. Text messages stay in-page for one-click copy.
+- **Auto-Download & `OpenTransfer` Folder Saving** — Incoming files automatically download on completion (with an **Auto-save: ON/OFF** toggle). On desktop **Chrome/Edge**, tap **Set OpenTransfer Folder** once to save only OpenTransfer files straight into `Downloads\OpenTransfer\` (persisted via IndexedDB, without changing your browser's global Downloads folder). On **iPhone/Android**, browser sandboxes don't let websites create an isolated app folder like a native app does — files save safely to your normal **Downloads** folder, with a **Save to Files** (Web Share API) button to place them into an `OpenTransfer` folder whenever you want. Text messages stay in-page for one-click copy.
 - **Zero Server Storage** — Files and messages are never written to disk, logged, or stored in a database on the server.
 - **Installable PWA** — Add to Home Screen on iOS Safari or install from Chrome/Edge for an app-like experience.
 - **Optional TURN Support** — Out-of-the-box support for static `TURN_URL` credentials or dynamic short-lived **Cloudflare Realtime TURN** keys (`CF_TURN_KEY_ID` + `CF_TURN_API_TOKEN`) with in-memory TTL caching.

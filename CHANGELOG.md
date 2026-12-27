@@ -2,6 +2,10 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [1.7.1] - 2026-12-28
+### Changed
+- Removed advice telling iPhone/Android users to change their global browser Downloads folder in the folder guide modal and README. Mobile guidance now clearly explains the browser sandbox limit vs. native apps (like LocalSend) and points users to **Save to Files** while keeping normal **Downloads** untouched.
+
 ## [1.7.0] - 2026-12-28
 ### Added
 - **Direct `OpenTransfer` folder saving (Desktop Chrome/Edge):** Tap **Set OpenTransfer Folder** once to pick `Downloads` (or `Downloads\OpenTransfer`); OpenTransfer persists the directory handle in IndexedDB, auto-creates the `OpenTransfer` subfolder if needed, prevents filename overwrites (`name (1).ext`), and streams completed files straight to disk.

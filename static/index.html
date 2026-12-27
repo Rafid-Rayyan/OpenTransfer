@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="OpenTransfer" />
   <title>OpenTransfer — Instant Browser File &amp; Text Transfer</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.7.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.7.1" />
 </head>
 <body>
   <header class="topbar">
@@ -167,20 +167,20 @@
         <h3>Save to &ldquo;OpenTransfer&rdquo; Folder</h3>
         <button class="icon-x" data-close="folderModal" type="button">×</button>
       </div>
-      <p class="modal-sub">Web browsers don&rsquo;t allow websites to silently create OS subfolders on their own — pick it once and you&rsquo;re set:</p>
+      <p class="modal-sub">Unlike native apps (like LocalSend), websites run inside the browser sandbox and cannot silently create their own iOS/Android app folder:</p>
 
       <div class="folder-steps">
         <div class="folder-step">
           <strong>Windows / Mac (Chrome or Edge)</strong>
-          <span>Tap <em>Set Folder</em> below, choose your <code>Downloads</code> folder (or create <code>Downloads\OpenTransfer</code>). Every file will save straight into <code>OpenTransfer\</code> automatically.</span>
+          <span>Tap <em>Set Folder</em> below, choose your <code>Downloads</code> folder (or create <code>Downloads\OpenTransfer</code>). Only OpenTransfer files save into <code>OpenTransfer\</code> — your browser&rsquo;s default Downloads folder stays unchanged.</span>
         </div>
         <div class="folder-step">
           <strong>iPhone / iPad (Safari)</strong>
-          <span>Open <strong>Settings → Apps → Safari → Downloads → Other…</strong>, create/select a folder named <strong>OpenTransfer</strong>.</span>
+          <span>Files auto-download to your normal <strong>Downloads</strong> folder (no global setting changed). To put a file in an <strong>OpenTransfer</strong> folder in the Files app, tap <strong>Save to Files</strong> on the received file (or move it from Downloads).</span>
         </div>
         <div class="folder-step">
           <strong>Android (Chrome)</strong>
-          <span>Open <strong>Chrome → ⋮ → Settings → Downloads → Download location</strong> and choose an <strong>OpenTransfer</strong> folder (or use the <em>Save / Share</em> button on received files).</span>
+          <span>Files auto-download to your normal <strong>Downloads</strong> folder (no global setting changed). Tap <strong>Save to Files</strong> on a received file to save/share it into a dedicated <strong>OpenTransfer</strong> folder or gallery app.</span>
         </div>
       </div>
 
@@ -197,6 +197,6 @@
   </div>
 
   <div id="toastStack" class="toast-stack"></div>
-  <script src="/static/app.js?v=1.7.0"></script>
+  <script src="/static/app.js?v=1.7.1"></script>
 </body>
 </html>
