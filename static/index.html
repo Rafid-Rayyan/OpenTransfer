@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OpenTransfer" />
+  <title>OpenTransfer — Instant Browser File &amp; Text Transfer</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.6.0" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">OT</div>
+        <div>
+          <div class="brand-name">OpenTransfer</div>
+          <div class="brand-sub">
+            <span id="sigDot" class="dot"></span>
+            <span id="sigStatus">Connecting…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="rescanBtn" class="chip" type="button" title="Refresh nearby devices">Rescan</button>
+        <button id="roomBtn" class="chip chip-room" type="button">
+          <span id="roomChipLabel">Pair Across Networks</span>
+        </button>
+        <button id="renameBtn" class="chip" type="button" title="Rename this device">
+          <span id="selfNameChip">…</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="radar-wrap">
+      <div class="radar-stage">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+        <div class="ripple"></div>
+
+        <div class="self-node">
+          <div id="selfAvatar" class="avatar self"></div>
+          <div id="selfNameLabel" class="node-label">You</div>
+          <div class="node-sub" id="selfScopeLabel">Same Wi-Fi auto-discovery</div>
+        </div>
+
+        <div id="peersLayer" class="peers-layer"></div>
+      </div>
+
+      <div class="legend">
+        <span><i class="l-dot lan"></i><strong>SAME WI-FI / LAN</strong> Fastest local</span>
+        <span><i class="l-dot p2p"></i><strong>REMOTE / P2P</strong> Different network</span>
+        <span><i class="l-dot relay"></i><strong>E2E RELAYED</strong> Encrypted fallback</span>
+      </div>
+
+      <div id="emptyHint" class="empty-hint">
+        Open <strong>OpenTransfer</strong> on another device on your Wi-Fi — it appears here automatically.
+        <br />
+        Different network or can't see it? Tap <strong>Pair Across Networks</strong> for a 6-digit code or QR.
+      </div>
+    </section>
+
+    <section id="sendPanel" class="card hidden">
+      <div class="card-head">
+        <div>
+          <div class="send-to-line">
+            <span class="send-to-label">Sending directly to</span>
+            <strong id="targetName">Device</strong>
+            <span id="targetConnBadge" class="conn-badge">Connecting…</span>
+          </div>
+          <div class="card-sub">End-to-end encrypted (WebRTC DTLS / AES-256-GCM relay) · zero files stored on any server</div>
+        </div>
+        <button id="closeSendPanel" class="icon-x" type="button" aria-label="Close">×</button>
+      </div>
+
+      <textarea id="msgInput" placeholder="Paste text, links, or huge AI prompts to beam directly…" rows="4"></textarea>
+      <div class="send-actions">
+        <button id="sendMsgBtn" class="btn btn-primary" type="button">Send Text</button>
+        <label class="btn btn-cyan" for="filePicker">
+          <input id="filePicker" type="file" multiple hidden />
+          Send File(s)
+        </label>
+      </div>
+
+      <div id="transferBox" class="transfer-box hidden">
+        <div class="transfer-head">
+          <span id="transferLabel">Sending…</span>
+          <div class="transfer-head-right">
+            <span id="transferPct">0%</span>
+            <button id="cancelSendBtn" class="btn btn-xs btn-danger" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="track"><div id="transferFill" class="fill"></div></div>
+        <div id="transferMeta" class="transfer-meta"></div>
+      </div>
+    </section>
+
+    <section id="incomingCard" class="card incoming-card hidden">
+      <div class="card-head">
+        <div>
+          <h2>Incoming Transfer <span id="incomingCount" class="count">0</span></h2>
+          <div class="card-sub">Receiving live right now — keep this tab open until complete</div>
+        </div>
+      </div>
+      <div id="incomingList" class="incoming-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Received on This Device <span id="recvCount" class="count">0</span></h2>
+          <div class="card-sub">Arrives instantly in memory — click Copy or Download</div>
+        </div>
+        <button id="clearRecvBtn" class="btn btn-xs btn-ghost" type="button">Clear</button>
+      </div>
+      <div id="recvList" class="recv-list">
+        <div class="recv-empty">Nothing received yet. Tap any glowing device above to send!</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="roomModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="backdrop" data-close="roomModal"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Pair Across Different Networks</h3>
+        <button class="icon-x" data-close="roomModal" type="button">×</button>
+      </div>
+      <p class="modal-sub">Both devices just open this link or enter the same 6-digit code — no app install needed.</p>
+
+      <div id="activeRoomPane" class="active-room hidden">
+        <div class="room-code-big" id="roomCodeBig">------</div>
+        <div class="qr-box"><img id="roomQrImg" src="" alt="Room QR Code" /></div>
+        <div class="share-row">
+          <code id="roomShareUrl"></code>
+          <button id="copyRoomLinkBtn" class="btn btn-xs btn-primary" type="button">Copy Link</button>
+        </div>
+        <button id="leaveRoomBtn" class="btn btn-xs btn-danger full" type="button">Leave Room</button>
+      </div>
+
+      <div id="joinRoomPane">
+        <button id="createRoomBtn" class="btn btn-primary full" type="button">Create New Room Code &amp; QR</button>
+        <div class="divider">or join an existing room</div>
+        <form id="joinForm" class="join-row">
+          <input id="joinCodeInput" type="text" maxlength="12" placeholder="Enter 6-digit code" autocomplete="off" />
+          <button class="btn btn-cyan" type="submit">Join</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="incomingOverlay" class="incoming-overlay hidden" aria-live="polite">
+    <div id="incomingOverlayList" class="incoming-list"></div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+  <script src="/static/app.js?v=1.6.0"></script>
+</body>
+</html>

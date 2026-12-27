@@ -1,0 +1,9 @@
+{
+  "name": "OpenTransfer",
+  "short_name": "OpenTransfer",
+  "description": "Zero-install peer-to-peer file & text transfer — direct LAN on Wi-Fi, encrypted WebRTC anywhere",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16"
+}

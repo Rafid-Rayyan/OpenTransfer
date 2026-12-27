@@ -1,0 +1,15 @@
+.git/
+.github/
+.pytest_cache/
+.vercel/
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+tests/
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

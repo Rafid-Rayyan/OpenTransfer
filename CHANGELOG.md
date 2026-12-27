@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to **OpenTransfer** are documented in this file.
+
+## [1.6.0] - 2026-12-28
+### Added
+- **End-to-end encrypted relay (`E2E RELAYED`):** Ephemeral **ECDH `P-256` + AES-256-GCM** encryption via the built-in browser Web Crypto API for all relayed text, metadata (`file-start`, `file-end`, `file-cancel`), and binary chunks (`e2e-chunk`), with FIFO ordered decryption and automatic key resync on peer refresh.
+- **OPFS disk streaming:** Free, built-in Origin Private File System streaming inside an inline Web Worker (`SyncAccessHandle` for iOS Safari 15.2+ & desktop browsers, with `createWritable` and RAM fallbacks) to avoid crashing mobile tabs on large files.
+- **Memory & storage cleanup:** Clicking **Clear** (and closing/reloading the tab) now calls `URL.revokeObjectURL(...)` and deletes temporary OPFS files immediately; cancelled/stale transfers abort and remove OPFS temp files as well.
+- `e2eRelay: true` capability flag in `/api/health`.
+- **Practical Limits** section in `README.md`.
+
+## [1.5.0] - 2026-12-28
+### Added
+- Two-way mid-transfer **Cancel** button on both the sender progress box (`#cancelSendBtn`) and receiver floating banner/card.
+- `file-cancel` control message sent over whichever transport is active (WebRTC DataChannel or WebSocket relay fallback).
+- Clear red **CANCELLED** progress bar state and toast notifications on the opposite device, plus immediate batch abort without sending `file-end`.
+
+## [1.4.2] - 2026-12-28
+### Fixed
+- Eliminated infinite cross-network WebRTC reconnect loops by bounding initial attempts (`autoTried` + `connectTimers`), settling cleanly on `RELAYED`, and caching radar DOM signature (`lastRadarSig`).
+- Made subsequent sends over an already-settled relay instantaneous.
+
+## [1.4.1] - 2026-12-28
+### Added
+- Native **Cloudflare Realtime TURN** dynamic credential generation (`CF_TURN_KEY_ID` + `CF_TURN_API_TOKEN`) with in-memory TTL caching and cookie persistence alongside static `TURN_URL` support.
+- `turnProvider` field in `/api/health`.
+
+## [1.4.0] - 2026-12-28
+### Added
+- Pinned top floating incoming-transfer progress banner (`#incomingOverlay`) so mobile receivers always see live transfer progress regardless of scroll position.
+- `Cache-Control: no-store` middleware on app shell (`/`, `/static/*`, `/manifest.json`) to prevent stale clients.
+
+### Fixed
+- Non-blocking `evict_device` socket cleanup on dead Wi-Fi sockets.
+- Tighter `6.5s` stale-peer pruning and `8.0s` idle WebSocket timeout.
+- Symmetric `DIRECT LAN` / `DIRECT P2P` detection across iOS Safari and Windows Chrome using `transport.selectedCandidatePairId` and mDNS `.local`/private IP checks.
+
+## [1.3.0] - 2026-12-27
+### Added
+- Persistent browser `deviceId` deduplication and eviction to stop duplicate "ghost" self entries when switching between Wi-Fi and mobile data.
+- Dynamic `lan-hint` room replacement when switching networks.
+- Live receiver-side incoming transfer progress bars and aligned route status labels.
+
+## [1.2.0] - 2026-12-27
+### Added
+- Deterministic WebRTC **Perfect Negotiation** to eliminate simultaneous offer glare.
+- Automatic ephemeral WebSocket pass-through relay fallback (`type: "relay"`) for strict NAT/firewall environments.
+
+## [1.0.0] - 2026-12-27
+### Added
+- Initial release of OpenTransfer: zero-install FastAPI + WebSocket signaling server, PairDrop-style visual radar UI, same-Wi-Fi discovery (IPv4 + IPv6 `/64` + dual-stack IPv4 bridge), 6-digit Room Code & QR pairing, text beaming, multi-file transfers, and PWA manifest.
