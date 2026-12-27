@@ -10,6 +10,65 @@
   const DONE_BANNER_HOLD_MS = 2800;
   const HAS_E2E = Boolean(window.crypto && crypto.subtle);
   const OPFS_DIR = "opentransfer-tmp";
+  const HAS_DIR_PICKER = typeof window.showDirectoryPicker === "function";
+  const IDB_NAME = "opentransfer-prefs";
+  const IDB_STORE = "handles";
+  const IDB_DIR_KEY = "saveDir";
+
+  function openPrefsDb() {
+    return new Promise((resolve, reject) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async function idbGetDirHandle() {
+    try {
+      const db = await openPrefsDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(IDB_DIR_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function idbSetDirHandle(handle) {
+    try {
+      const db = await openPrefsDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(handle, IDB_DIR_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {}
+  }
+
+  async function idbClearDirHandle() {
+    try {
+      const db = await openPrefsDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).delete(IDB_DIR_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {}
+  }
 
   // ---------- Free OPFS Disk Streaming (Worker + SyncAccessHandle for iOS Safari & Desktop) ----------
   const OPFS_WORKER_SRC = `
@@ -339,6 +398,8 @@
         return true;
       }
     })(),
+    saveDirHandle: null,
+    saveDirPerm: "none", // "none" | "prompt" | "granted"
     received: [],
   };
 
@@ -371,6 +432,10 @@
   const incomingOverlayList = $("incomingOverlayList");
   const recvCount = $("recvCount");
   const recvList = $("recvList");
+  const saveFolderBtn = $("saveFolderBtn");
+  const folderModal = $("folderModal");
+  const chooseFolderModalBtn = $("chooseFolderModalBtn");
+  const forgetFolderBtn = $("forgetFolderBtn");
   const autoSaveBtn = $("autoSaveBtn");
   const clearRecvBtn = $("clearRecvBtn");
   const rescanBtn = $("rescanBtn");
@@ -1269,21 +1334,168 @@
     }
   }
 
-  function completeIncomingBanner(item, url, autoDownloaded = false) {
+  function sanitizeFileName(name) {
+    const raw = String(name || "download").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").trim();
+    return raw || "download";
+  }
+
+  async function resolveOpenTransferDir(rootHandle) {
+    if (!rootHandle) return null;
+    if (String(rootHandle.name || "").toLowerCase() === "opentransfer") {
+      return rootHandle;
+    }
+    return await rootHandle.getDirectoryHandle("OpenTransfer", { create: true });
+  }
+
+  async function getUniqueFileName(dirHandle, desiredName) {
+    const clean = sanitizeFileName(desiredName);
+    const dot = clean.lastIndexOf(".");
+    const base = dot > 0 ? clean.slice(0, dot) : clean;
+    const ext = dot > 0 ? clean.slice(dot) : "";
+    let candidate = clean;
+    for (let i = 1; i <= 999; i++) {
+      try {
+        await dirHandle.getFileHandle(candidate, { create: false });
+        candidate = `${base} (${i})${ext}`;
+      } catch (err) {
+        if (err && err.name === "NotFoundError") return candidate;
+        return candidate;
+      }
+    }
+    return `${base}_${Date.now()}${ext}`;
+  }
+
+  async function saveBlobToOpenTransferFolder(blob, fileName) {
+    const handle = state.saveDirHandle;
+    if (!HAS_DIR_PICKER || !handle) return { saved: false };
+    try {
+      const perm = await handle.queryPermission({ mode: "readwrite" });
+      state.saveDirPerm = perm === "granted" ? "granted" : "prompt";
+      updateFolderUI();
+      if (perm !== "granted") return { saved: false, reason: "permission" };
+
+      const targetDir = await resolveOpenTransferDir(handle);
+      const savedName = await getUniqueFileName(targetDir, fileName);
+      const fileHandle = await targetDir.getFileHandle(savedName, { create: true });
+      const writable = await fileHandle.createWritable();
+      if (typeof blob.stream === "function") {
+        await blob.stream().pipeTo(writable);
+      } else {
+        await writable.write(blob);
+        await writable.close();
+      }
+      return { saved: true, savedName, folderLabel: targetDir.name || "OpenTransfer" };
+    } catch {
+      return { saved: false, reason: "error" };
+    }
+  }
+
+  function updateFolderUI() {
+    if (!HAS_DIR_PICKER) {
+      saveFolderBtn.className = "btn btn-xs btn-folder";
+      saveFolderBtn.textContent = "Folder: Guide";
+      chooseFolderModalBtn.classList.add("hidden");
+      forgetFolderBtn.classList.add("hidden");
+      return;
+    }
+    chooseFolderModalBtn.classList.remove("hidden");
+    if (state.saveDirHandle && state.saveDirPerm === "granted") {
+      saveFolderBtn.className = "btn btn-xs btn-folder linked";
+      saveFolderBtn.textContent = "Folder: OpenTransfer ✓";
+      forgetFolderBtn.classList.remove("hidden");
+    } else if (state.saveDirHandle && state.saveDirPerm === "prompt") {
+      saveFolderBtn.className = "btn btn-xs btn-folder prompt";
+      saveFolderBtn.textContent = "Enable OpenTransfer Folder";
+      forgetFolderBtn.classList.remove("hidden");
+    } else {
+      saveFolderBtn.className = "btn btn-xs btn-folder";
+      saveFolderBtn.textContent = "Set OpenTransfer Folder";
+      forgetFolderBtn.classList.add("hidden");
+    }
+  }
+
+  async function restoreSavedFolderHandle() {
+    if (!HAS_DIR_PICKER) {
+      updateFolderUI();
+      return;
+    }
+    const handle = await idbGetDirHandle();
+    if (handle) {
+      state.saveDirHandle = handle;
+      try {
+        const perm = await handle.queryPermission({ mode: "readwrite" });
+        state.saveDirPerm = perm === "granted" ? "granted" : "prompt";
+      } catch {
+        state.saveDirPerm = "prompt";
+      }
+    }
+    updateFolderUI();
+  }
+
+  async function pickOrEnableOpenTransferFolder() {
+    if (!HAS_DIR_PICKER) {
+      folderModal.classList.remove("hidden");
+      return;
+    }
+    // If we already have a stored handle needing re-permission, 1-click re-enable!
+    if (state.saveDirHandle && state.saveDirPerm === "prompt") {
+      try {
+        const perm = await state.saveDirHandle.requestPermission({ mode: "readwrite" });
+        if (perm === "granted") {
+          await resolveOpenTransferDir(state.saveDirHandle);
+          state.saveDirPerm = "granted";
+          updateFolderUI();
+          folderModal.classList.add("hidden");
+          toast("Files will save directly into OpenTransfer folder!", "ok");
+          return;
+        }
+      } catch {}
+    }
+    try {
+      const handle = await window.showDirectoryPicker({
+        id: "opentransfer-downloads",
+        mode: "readwrite",
+        startIn: "downloads",
+      });
+      await resolveOpenTransferDir(handle);
+      state.saveDirHandle = handle;
+      state.saveDirPerm = "granted";
+      await idbSetDirHandle(handle);
+      updateFolderUI();
+      folderModal.classList.add("hidden");
+      const label = String(handle.name || "").toLowerCase() === "opentransfer"
+        ? handle.name
+        : `${handle.name}/OpenTransfer`;
+      toast(`Saving files directly to ${label}!`, "ok");
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      folderModal.classList.remove("hidden");
+    }
+  }
+
+  function completeIncomingBanner(item, url, saveInfo = {}) {
     const pair = ensureIncomingRow(item);
     const total = formatBytes(item.meta.size);
     const r = routeDisplay(item.route);
+    const folderSaved = Boolean(saveInfo.folderSaved);
+    const autoDownloaded = Boolean(saveInfo.autoDownloaded);
     for (const ref of [pair.overlay, pair.card]) {
       ref.root.classList.add("done");
-      ref.fromTxt.textContent = autoDownloaded
-        ? `Saved from ${item.fromName}`
-        : `Received from ${item.fromName}`;
+      ref.fromTxt.textContent = folderSaved
+        ? `Saved to OpenTransfer\\`
+        : autoDownloaded
+          ? `Saved from ${item.fromName}`
+          : `Received from ${item.fromName}`;
       ref.pct.textContent = "100%";
       ref.fill.className = "fill done";
       ref.fill.style.width = "100%";
       ref.cancelBtn.classList.add("hidden");
       ref.dismiss.classList.remove("hidden");
-      const statusSuffix = autoDownloaded ? " · Auto-downloaded" : "";
+      const statusSuffix = folderSaved
+        ? ` · Saved to ${saveInfo.folderLabel || "OpenTransfer"}`
+        : autoDownloaded
+          ? " · Auto-downloaded"
+          : "";
       const diskSuffix = item.useOpfs ? " · Disk" : "";
       ref.meta.textContent = `${total} · Complete (${r.label}${diskSuffix}${statusSuffix})`;
       ref.actions.textContent = "";
@@ -1291,7 +1503,7 @@
       dl.className = "btn btn-xs btn-primary";
       dl.href = url;
       dl.download = item.meta.name;
-      dl.textContent = autoDownloaded ? "Save Again" : "Download File";
+      dl.textContent = (folderSaved || autoDownloaded) ? "Save Again" : "Download File";
       ref.actions.appendChild(dl);
       ref.actions.classList.remove("hidden");
     }
@@ -1464,24 +1676,42 @@
       item.chunks = [];
     }
     const url = URL.createObjectURL(blob);
-    const autoDownloaded = state.autoDownload ? triggerAutoDownload(url, item.meta.name) : false;
-    completeIncomingBanner(item, url, autoDownloaded);
+    let folderSaved = false;
+    let savedName = item.meta.name;
+    let folderLabel = "";
+    let autoDownloaded = false;
+    if (state.autoDownload) {
+      const fRes = await saveBlobToOpenTransferFolder(blob, item.meta.name);
+      if (fRes.saved) {
+        folderSaved = true;
+        savedName = fRes.savedName || item.meta.name;
+        folderLabel = fRes.folderLabel || "OpenTransfer";
+      } else {
+        autoDownloaded = triggerAutoDownload(url, item.meta.name);
+      }
+    }
+    completeIncomingBanner(item, url, { folderSaved, autoDownloaded, folderLabel });
     addReceived({
       kind: "file",
       fromName: item.fromName || senderName,
       route: item.route || route,
-      fileName: item.meta.name,
+      fileName: savedName,
       fileSize: item.meta.size,
       mime: item.meta.mime || "",
       storage: opfsName ? "disk" : "ram",
       opfsName,
+      folderSaved,
+      folderLabel,
       autoDownloaded,
       url,
     });
-    toast(
-      autoDownloaded ? `Downloaded ${item.meta.name}!` : `Received ${item.meta.name}!`,
-      "ok"
-    );
+    if (folderSaved) {
+      toast(`Saved ${savedName} to ${folderLabel}/!`, "ok");
+    } else if (autoDownloaded) {
+      toast(`Downloaded ${item.meta.name}!`, "ok");
+    } else {
+      toast(`Received ${item.meta.name}!`, "ok");
+    }
   }
 
   function handleIncomingRelay(fromId, fromPeer, payload) {
@@ -1868,7 +2098,8 @@
       } else {
         const name = document.createElement("div");
         const diskTag = it.storage === "disk" ? " · Disk" : "";
-        name.textContent = `${it.fileName} (${formatBytes(it.fileSize)}${diskTag})`;
+        const folderTag = it.folderSaved ? ` · Saved in ${it.folderLabel || "OpenTransfer"}/` : "";
+        name.textContent = `${it.fileName} (${formatBytes(it.fileSize)}${diskTag}${folderTag})`;
         box.appendChild(name);
         if (it.mime && it.mime.startsWith("image/")) {
           const img = document.createElement("img");
@@ -1883,8 +2114,28 @@
         dl.className = "btn btn-xs btn-cyan";
         dl.href = it.url;
         dl.download = it.fileName;
-        dl.textContent = it.autoDownloaded ? "Save Again" : "Download File";
+        dl.textContent = (it.folderSaved || it.autoDownloaded) ? "Save Again" : "Download File";
         acts.appendChild(dl);
+        if (typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+          const shareBtn = document.createElement("button");
+          shareBtn.type = "button";
+          shareBtn.className = "btn btn-xs btn-ghost";
+          shareBtn.textContent = "Save to Files";
+          shareBtn.addEventListener("click", async () => {
+            try {
+              const b = await fetch(it.url).then((r) => r.blob());
+              const f = new File([b], it.fileName, { type: it.mime || "application/octet-stream" });
+              if (navigator.canShare({ files: [f] })) {
+                await navigator.share({ files: [f], title: it.fileName });
+              } else {
+                toast("Tap Save Again to download", "info");
+              }
+            } catch (err) {
+              if (!err || err.name !== "AbortError") toast("Could not open share sheet", "err");
+            }
+          });
+          acts.appendChild(shareBtn);
+        }
         box.appendChild(acts);
       }
       recvList.appendChild(box);
@@ -1964,6 +2215,25 @@
     releaseReceivedResources();
   });
 
+  saveFolderBtn.addEventListener("click", () => {
+    if (HAS_DIR_PICKER && state.saveDirHandle && state.saveDirPerm === "granted") {
+      folderModal.classList.remove("hidden");
+      return;
+    }
+    pickOrEnableOpenTransferFolder();
+  });
+
+  chooseFolderModalBtn.addEventListener("click", pickOrEnableOpenTransferFolder);
+
+  forgetFolderBtn.addEventListener("click", async () => {
+    state.saveDirHandle = null;
+    state.saveDirPerm = "none";
+    await idbClearDirHandle();
+    updateFolderUI();
+    folderModal.classList.add("hidden");
+    toast("Reset to browser default Downloads folder", "info");
+  });
+
   function updateAutoSaveUI() {
     autoSaveBtn.classList.toggle("active", state.autoDownload);
     autoSaveBtn.textContent = state.autoDownload ? "Auto-save: ON" : "Auto-save: OFF";
@@ -2025,6 +2295,7 @@
   });
 
   updateAutoSaveUI();
+  restoreSavedFolderHandle();
   selfAvatar.appendChild(deviceSvg(deviceKind));
   connect(false);
 })();

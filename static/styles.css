@@ -172,7 +172,15 @@ textarea:focus { border-color: var(--cyan); }
 .btn-ghost { background: rgba(148,163,184,0.12); color: var(--muted); border: 1px solid var(--border); }
 .btn-toggle { background: rgba(148,163,184,0.12); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
 .btn-toggle.active { background: rgba(52,211,153,0.16); color: var(--emerald); border-color: rgba(52,211,153,0.45); }
+.btn-folder { background: rgba(56,189,248,0.14); color: var(--cyan); border: 1px solid rgba(56,189,248,0.4); white-space: nowrap; }
+.btn-folder.linked { background: rgba(52,211,153,0.16); color: var(--emerald); border-color: rgba(52,211,153,0.45); }
+.btn-folder.prompt { background: rgba(251,191,36,0.16); color: var(--amber); border-color: rgba(251,191,36,0.45); }
 .recv-head-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.folder-steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.folder-step { padding: 10px 12px; border-radius: 12px; background: #0b1120; border: 1px solid var(--border); font-size: 12.5px; line-height: 1.45; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.folder-step strong { color: var(--text); font-size: 12.5px; }
+.folder-step code { color: var(--cyan); font-size: 11.5px; }
+.folder-modal-actions { display: flex; flex-direction: column; gap: 8px; }
 .btn-danger { background: rgba(251,113,133,0.14); color: var(--rose); border: 1px solid rgba(251,113,133,0.35); }
 .btn-xs { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 .full { width: 100%; }

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="OpenTransfer" />
   <title>OpenTransfer — Instant Browser File &amp; Text Transfer</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.6.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.7.0" />
 </head>
 <body>
   <header class="topbar">
@@ -119,6 +119,7 @@
           <div class="card-sub">Files auto-download to your device when complete — text stays here for one-click copy</div>
         </div>
         <div class="recv-head-actions">
+          <button id="saveFolderBtn" class="btn btn-xs btn-folder" type="button" title="Save incoming files into an OpenTransfer folder">Folder: Default</button>
           <button id="autoSaveBtn" class="btn btn-xs btn-toggle active" type="button" title="Automatically download incoming files">Auto-save: ON</button>
           <button id="clearRecvBtn" class="btn btn-xs btn-ghost" type="button">Clear</button>
         </div>
@@ -159,11 +160,43 @@
     </div>
   </div>
 
+  <div id="folderModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="backdrop" data-close="folderModal"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Save to &ldquo;OpenTransfer&rdquo; Folder</h3>
+        <button class="icon-x" data-close="folderModal" type="button">×</button>
+      </div>
+      <p class="modal-sub">Web browsers don&rsquo;t allow websites to silently create OS subfolders on their own — pick it once and you&rsquo;re set:</p>
+
+      <div class="folder-steps">
+        <div class="folder-step">
+          <strong>Windows / Mac (Chrome or Edge)</strong>
+          <span>Tap <em>Set Folder</em> below, choose your <code>Downloads</code> folder (or create <code>Downloads\OpenTransfer</code>). Every file will save straight into <code>OpenTransfer\</code> automatically.</span>
+        </div>
+        <div class="folder-step">
+          <strong>iPhone / iPad (Safari)</strong>
+          <span>Open <strong>Settings → Apps → Safari → Downloads → Other…</strong>, create/select a folder named <strong>OpenTransfer</strong>.</span>
+        </div>
+        <div class="folder-step">
+          <strong>Android (Chrome)</strong>
+          <span>Open <strong>Chrome → ⋮ → Settings → Downloads → Download location</strong> and choose an <strong>OpenTransfer</strong> folder (or use the <em>Save / Share</em> button on received files).</span>
+        </div>
+      </div>
+
+      <div class="folder-modal-actions">
+        <button id="chooseFolderModalBtn" class="btn btn-primary full hidden" type="button">Choose Downloads\OpenTransfer Folder</button>
+        <button id="forgetFolderBtn" class="btn btn-xs btn-danger full hidden" type="button">Reset Folder to Browser Default</button>
+        <button class="btn btn-ghost full" data-close="folderModal" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
   <div id="incomingOverlay" class="incoming-overlay hidden" aria-live="polite">
     <div id="incomingOverlayList" class="incoming-list"></div>
   </div>
 
   <div id="toastStack" class="toast-stack"></div>
-  <script src="/static/app.js?v=1.6.1"></script>
+  <script src="/static/app.js?v=1.7.0"></script>
 </body>
 </html>

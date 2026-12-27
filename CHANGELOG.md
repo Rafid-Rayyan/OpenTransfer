@@ -2,6 +2,11 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [1.7.0] - 2026-12-28
+### Added
+- **Direct `OpenTransfer` folder saving (Desktop Chrome/Edge):** Tap **Set OpenTransfer Folder** once to pick `Downloads` (or `Downloads\OpenTransfer`); OpenTransfer persists the directory handle in IndexedDB, auto-creates the `OpenTransfer` subfolder if needed, prevents filename overwrites (`name (1).ext`), and streams completed files straight to disk.
+- **iPhone / Android / Firefox folder setup guide & Share button:** Clear in-app guide for setting Safari/Chrome's default download location to an `OpenTransfer` folder (since mobile browser sandboxes block silent subfolder creation), plus a **Save to Files** button using the Web Share API when supported.
+
 ## [1.6.1] - 2026-12-28
 ### Added
 - **Auto-download incoming files:** Received files now trigger an automatic browser download immediately upon completion (like LocalSend), with an **Auto-save: ON/OFF** toggle (persisted in `localStorage`) and a **Save Again** fallback button (helpful if mobile Safari requires a manual tap). Text messages remain unchanged for one-click copy.
