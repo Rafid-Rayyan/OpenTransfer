@@ -2,6 +2,10 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [1.6.1] - 2026-12-28
+### Added
+- **Auto-download incoming files:** Received files now trigger an automatic browser download immediately upon completion (like LocalSend), with an **Auto-save: ON/OFF** toggle (persisted in `localStorage`) and a **Save Again** fallback button (helpful if mobile Safari requires a manual tap). Text messages remain unchanged for one-click copy.
+
 ## [1.6.0] - 2026-12-28
 ### Added
 - **End-to-end encrypted relay (`E2E RELAYED`):** Ephemeral **ECDH `P-256` + AES-256-GCM** encryption via the built-in browser Web Crypto API for all relayed text, metadata (`file-start`, `file-end`, `file-cancel`), and binary chunks (`e2e-chunk`), with FIFO ordered decryption and automatic key resync on peer refresh.

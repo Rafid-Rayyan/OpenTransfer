@@ -331,6 +331,14 @@
     relayKeyWaiters: new Map(), // peerId -> Array<resolve>
     relayPubSent: new Set(),  // peerIds we sent e2e-pub to
     relayRecvQueue: new Map(), // peerId -> Promise (strict FIFO decrypt order)
+    autoDownload: (() => {
+      try {
+        const v = localStorage.getItem("ot_auto_download");
+        return v === null ? true : v === "1";
+      } catch {
+        return true;
+      }
+    })(),
     received: [],
   };
 
@@ -363,6 +371,7 @@
   const incomingOverlayList = $("incomingOverlayList");
   const recvCount = $("recvCount");
   const recvList = $("recvList");
+  const autoSaveBtn = $("autoSaveBtn");
   const clearRecvBtn = $("clearRecvBtn");
   const rescanBtn = $("rescanBtn");
   const roomBtn = $("roomBtn");
@@ -1260,25 +1269,29 @@
     }
   }
 
-  function completeIncomingBanner(item, url) {
+  function completeIncomingBanner(item, url, autoDownloaded = false) {
     const pair = ensureIncomingRow(item);
     const total = formatBytes(item.meta.size);
     const r = routeDisplay(item.route);
     for (const ref of [pair.overlay, pair.card]) {
       ref.root.classList.add("done");
-      ref.fromTxt.textContent = `Received from ${item.fromName}`;
+      ref.fromTxt.textContent = autoDownloaded
+        ? `Saved from ${item.fromName}`
+        : `Received from ${item.fromName}`;
       ref.pct.textContent = "100%";
       ref.fill.className = "fill done";
       ref.fill.style.width = "100%";
       ref.cancelBtn.classList.add("hidden");
       ref.dismiss.classList.remove("hidden");
-      ref.meta.textContent = `${total} · Complete (${r.label}${item.useOpfs ? " · Saved to disk" : ""})`;
+      const statusSuffix = autoDownloaded ? " · Auto-downloaded" : "";
+      const diskSuffix = item.useOpfs ? " · Disk" : "";
+      ref.meta.textContent = `${total} · Complete (${r.label}${diskSuffix}${statusSuffix})`;
       ref.actions.textContent = "";
       const dl = document.createElement("a");
       dl.className = "btn btn-xs btn-primary";
       dl.href = url;
       dl.download = item.meta.name;
-      dl.textContent = "Download File";
+      dl.textContent = autoDownloaded ? "Save Again" : "Download File";
       ref.actions.appendChild(dl);
       ref.actions.classList.remove("hidden");
     }
@@ -1420,6 +1433,22 @@
     }
   }
 
+  function triggerAutoDownload(url, fileName) {
+    try {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName || "download";
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 100);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function finalizeIncomingFile(item, senderName, route) {
     let blob;
     let opfsName = null;
@@ -1435,7 +1464,8 @@
       item.chunks = [];
     }
     const url = URL.createObjectURL(blob);
-    completeIncomingBanner(item, url);
+    const autoDownloaded = state.autoDownload ? triggerAutoDownload(url, item.meta.name) : false;
+    completeIncomingBanner(item, url, autoDownloaded);
     addReceived({
       kind: "file",
       fromName: item.fromName || senderName,
@@ -1445,9 +1475,13 @@
       mime: item.meta.mime || "",
       storage: opfsName ? "disk" : "ram",
       opfsName,
+      autoDownloaded,
       url,
     });
-    toast(`Received ${item.meta.name}!`, "ok");
+    toast(
+      autoDownloaded ? `Downloaded ${item.meta.name}!` : `Received ${item.meta.name}!`,
+      "ok"
+    );
   }
 
   function handleIncomingRelay(fromId, fromPeer, payload) {
@@ -1849,7 +1883,7 @@
         dl.className = "btn btn-xs btn-cyan";
         dl.href = it.url;
         dl.download = it.fileName;
-        dl.textContent = "Download File";
+        dl.textContent = it.autoDownloaded ? "Save Again" : "Download File";
         acts.appendChild(dl);
         box.appendChild(acts);
       }
@@ -1930,6 +1964,21 @@
     releaseReceivedResources();
   });
 
+  function updateAutoSaveUI() {
+    autoSaveBtn.classList.toggle("active", state.autoDownload);
+    autoSaveBtn.textContent = state.autoDownload ? "Auto-save: ON" : "Auto-save: OFF";
+  }
+
+  autoSaveBtn.addEventListener("click", () => {
+    state.autoDownload = !state.autoDownload;
+    try { localStorage.setItem("ot_auto_download", state.autoDownload ? "1" : "0"); } catch {}
+    updateAutoSaveUI();
+    toast(
+      state.autoDownload ? "Incoming files will auto-download" : "Auto-download turned off",
+      "info"
+    );
+  });
+
   clearRecvBtn.addEventListener("click", () => {
     releaseReceivedResources();
     recvCount.textContent = "0";
@@ -1975,6 +2024,7 @@
     }
   });
 
+  updateAutoSaveUI();
   selfAvatar.appendChild(deviceSvg(deviceKind));
   connect(false);
 })();

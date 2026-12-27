@@ -170,6 +170,9 @@ textarea:focus { border-color: var(--cyan); }
 .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
 .btn-cyan { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; }
 .btn-ghost { background: rgba(148,163,184,0.12); color: var(--muted); border: 1px solid var(--border); }
+.btn-toggle { background: rgba(148,163,184,0.12); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+.btn-toggle.active { background: rgba(52,211,153,0.16); color: var(--emerald); border-color: rgba(52,211,153,0.45); }
+.recv-head-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .btn-danger { background: rgba(251,113,133,0.14); color: var(--rose); border: 1px solid rgba(251,113,133,0.35); }
 .btn-xs { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 .full { width: 100%; }

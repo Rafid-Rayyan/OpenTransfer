@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="OpenTransfer" />
   <title>OpenTransfer — Instant Browser File &amp; Text Transfer</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.6.1" />
 </head>
 <body>
   <header class="topbar">
@@ -116,9 +116,12 @@
       <div class="card-head">
         <div>
           <h2>Received on This Device <span id="recvCount" class="count">0</span></h2>
-          <div class="card-sub">Arrives instantly in memory — click Copy or Download</div>
+          <div class="card-sub">Files auto-download to your device when complete — text stays here for one-click copy</div>
         </div>
-        <button id="clearRecvBtn" class="btn btn-xs btn-ghost" type="button">Clear</button>
+        <div class="recv-head-actions">
+          <button id="autoSaveBtn" class="btn btn-xs btn-toggle active" type="button" title="Automatically download incoming files">Auto-save: ON</button>
+          <button id="clearRecvBtn" class="btn btn-xs btn-ghost" type="button">Clear</button>
+        </div>
       </div>
       <div id="recvList" class="recv-list">
         <div class="recv-empty">Nothing received yet. Tap any glowing device above to send!</div>
@@ -161,6 +164,6 @@
   </div>
 
   <div id="toastStack" class="toast-stack"></div>
-  <script src="/static/app.js?v=1.6.0"></script>
+  <script src="/static/app.js?v=1.6.1"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 
 Just open the website on any two devices — **no app download, no account, no VPN**.
 
-[![Version](https://img.shields.io/badge/version-1.6.0-38bdf8.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.1-38bdf8.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.12%2B-34d399.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![License](https://img.shields.io/badge/license-MIT-a78bfa.svg)](LICENSE)
@@ -27,6 +27,7 @@ Try it immediately on your phone and laptop: **https://opentransfer-theta.vercel
 - **Two-Way Live Progress Bars** — Both sender and receiver see live percentage, bytes transferred, speed, and ETA. On mobile, incoming transfers appear in a pinned top floating banner so you never miss them.
 - **Two-Way Mid-Transfer Cancel** — Either the sender or receiver can cancel a transfer midway. Sending stops immediately (skipping remaining files in a batch) and the other device displays a clear **CANCELLED** status banner and toast.
 - **Text & Multi-File Transfer** — Beam large text snippets, links, or multi-thousand-word prompts with one-click copy, or send multiple files (with inline image previews on receive).
+- **Auto-Download Received Files** — Incoming files automatically trigger a download to your device when complete (like LocalSend), with an **Auto-save: ON/OFF** toggle and a **Save Again** fallback button in case a mobile browser asks for a tap. Text messages stay in-page for one-click copy.
 - **Zero Server Storage** — Files and messages are never written to disk, logged, or stored in a database on the server.
 - **Installable PWA** — Add to Home Screen on iOS Safari or install from Chrome/Edge for an app-like experience.
 - **Optional TURN Support** — Out-of-the-box support for static `TURN_URL` credentials or dynamic short-lived **Cloudflare Realtime TURN** keys (`CF_TURN_KEY_ID` + `CF_TURN_API_TOKEN`) with in-memory TTL caching.
