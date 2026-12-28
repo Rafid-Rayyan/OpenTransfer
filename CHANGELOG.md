@@ -2,6 +2,13 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [3.1.0] - 2026-12-28
+### Added & Fixed
+- **Orbital Radar on ALL Viewports (Light & Dark):** Added the compact orbital radar (concentric rings, dashed crosshairs, rotating sage/seafoam conic sweep, centered self node, and orbiting peer badges with `LAN` / `P2P` / `Relay` / `Stale` mode tags) directly on Phone (`< 768px`) above the tactile **`TAP TO SEND FILES`** pill CTA, matching both Light Sage and Midnight Blue-Black Dark themes.
+- **Parallel 3-Layer LAN Discovery Fallback:** Combines (a) local WebRTC ICE host-candidate probing (detecting campus/router client isolation) + `BroadcastChannel` tab discovery, (b) room-scoped presence heartbeat every `3.5s` with extended `14s` server TTL so mobile hiccups never drop peers prematurely, and (c) STUN + TURN/Auto-Relay fallback with clear per-peer route badges.
+- **Post-Transfer Room Persistence & Manual Reconnect:** Never tears down the signaling socket, peer table, or room membership when a transfer ends, cancels, or times out. Auto-renegotiates a fresh WebRTC DataChannel when a channel closes after transfer, guards in-flight transfers against `sameLan` flicker teardown, and exposes a one-tap **`Reconnect`** button (backed by signaling `reconnect-request`) whenever a peer heartbeat drops.
+- **No Auto-Open / Viewport Hijack on Mobile Downloads:** Removes inline viewer auto-opening on mobile. Download anchors use an isolated `application/octet-stream` Blob URL (`dlUrl`) so saving always triggers a standard download prompt; on iOS Safari, incoming files queue safely in **Received Files** (and the completion sheet) with explicit **Save** and **Files** share-sheet buttons instead of hijacking the viewport.
+
 ## [3.0.0] - 2026-12-28
 ### Changed
 - **Dedicated Multi-Viewport Responsive Architecture:** Rebuilt the interface with three purpose-built layouts instead of a stretched mobile view — zero bottom tab bars or buried sub-menus:

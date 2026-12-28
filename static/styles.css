@@ -1,5 +1,5 @@
 /* =====================================================================
-   OpenTransfer v3.0.0 — Calm Sage & Seafoam Multi-Viewport Design System
+   OpenTransfer v3.1.0 — Calm Sage & Seafoam Multi-Viewport Design System
    Light Mode (Default): #F6F7F4 / #FFFFFF / #DCE3DC / #5E826B / #8FB09D
    Dark Mode:            #0B0F19 / #131926 / #263147 / #7FA68E / #9EC2AE
    Breakpoints: Phone (<768px) | Tablet (768–1199px) | Desktop (>=1200px)
@@ -72,7 +72,12 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 button, input, textarea {
@@ -439,6 +444,7 @@ button, input, textarea {
 }
 
 .mobile-status-card {
+  order: 1;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -485,26 +491,38 @@ button, input, textarea {
 }
 .m-refresh-btn svg { width: 14px; height: 14px; }
 
-/* On Phone, hide the Radar column (chips live right below the Hero button!) */
-.panel-network {
+/* On Phone (<768px), unwrap Network & Send panels so the orbital radar
+   sits directly above the tactile "Tap to Send Files" pill CTA (Spec 01) */
+.panel-network,
+.panel-send {
+  display: contents;
+}
+
+.panel-network > .panel-head,
+.network-devices-wrap,
+.network-footer,
+.dz-mobile-hint {
   display: none;
 }
 
-/* On Phone, make the Send panel transparent so the Circular Hero breathes like Spec 01 */
-.panel-send {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 6px 0 0;
-  gap: 14px;
+.panel-network .radar-stage {
+  order: 2;
+  height: 296px;
+  min-height: 276px;
+  max-height: 316px;
+  aspect-ratio: auto;
+  border-radius: 22px;
+  box-shadow: var(--shadow-sm);
 }
 
-/* Circular Hero Dropzone (Phone Spec 01) */
+/* Tactile Pill Send CTA anchored cleanly to lower edge of the Mobile Radar */
 .dropzone {
+  order: 3;
   position: relative;
-  margin: 4px auto 0;
-  width: 224px;
-  height: 224px;
+  z-index: 6;
+  margin: -58px auto 6px;
+  width: min(86%, 272px);
+  height: auto;
   border-radius: 999px;
   display: flex;
   align-items: center;
@@ -517,77 +535,77 @@ button, input, textarea {
 .dropzone:active { transform: scale(0.97); }
 .dropzone.dragover .dz-core {
   border-color: var(--accent);
-  box-shadow: 0 0 0 6px var(--glow), var(--shadow-hero);
+  box-shadow: 0 0 0 5px var(--glow), var(--shadow-hero);
 }
 
 .dz-halo {
-  position: absolute;
-  border-radius: 999px;
-  pointer-events: none;
-}
-.dz-halo.h1 {
-  inset: 0;
-  background: var(--ring-tint-1);
-}
-.dz-halo.h2 {
-  inset: 18px;
-  background: var(--ring-tint-2);
+  display: none;
 }
 
 .dz-core {
   position: relative;
   z-index: 2;
-  width: 152px;
-  height: 152px;
+  width: 100%;
+  height: auto;
   border-radius: 999px;
-  background: var(--surface);
-  border: 2px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid var(--border-strong);
   box-shadow: var(--shadow-hero);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  gap: 6px;
-  padding: 14px;
+  text-align: left;
+  gap: 10px;
+  padding: 11px 18px;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
 [data-theme="dark"] .dz-core {
-  background: #1a2335;
-  border-color: var(--accent-soft);
+  background: rgba(24, 33, 50, 0.92);
+  border-color: rgba(158, 194, 174, 0.42);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), 0 0 22px rgba(127, 166, 142, 0.18);
 }
 
 .dz-arrow-icon {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
-.dz-arrow-icon svg { width: 28px; height: 28px; }
+.dz-arrow-icon svg { width: 22px; height: 22px; }
+
+.dz-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
 
 .dz-title-mobile {
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: 0.01em;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+.dz-sub-mobile {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.15;
 }
 
 .dz-title-wide, .dz-sub-wide {
   display: none;
 }
 
-.dz-mobile-hint {
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--muted);
-  margin-top: -4px;
-}
-
 /* Quick Target Chips Card */
 .targets-card {
+  order: 4;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 18px;
@@ -673,9 +691,35 @@ button, input, textarea {
 .chip-route-dot.lan { background: #3f9c66; }
 .chip-route-dot.p2p { background: #4a90b8; }
 .chip-route-dot.relay { background: #8f7ac7; }
+.chip-route-dot.stale { background: #d4a359; }
+
+.target-chip.stale {
+  border-style: dashed;
+  border-color: #d4a359;
+}
+
+.chip-reconnect-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #d4a359 60%, var(--border));
+  background: color-mix(in srgb, #d4a359 14%, var(--surface));
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip-reconnect-btn:hover {
+  border-color: #d4a359;
+}
 
 /* Inline Text / AI Prompt Beam Bar */
 .text-beam-bar {
+  order: 5;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -686,7 +730,11 @@ button, input, textarea {
   gap: 8px;
 }
 
-  .text-beam-input {
+.panel-inbox {
+  order: 6;
+}
+
+.text-beam-input {
   flex: 1;
   border: none;
   background: transparent;
@@ -891,14 +939,14 @@ button, input, textarea {
 }
 .m-footer-code strong { color: var(--text); }
 
-/* ---------- Radar Component (Tablet & Desktop) ---------- */
+/* ---------- Radar Component (ALL Viewports — Light & Dark) ---------- */
 .radar-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 0.88;
-  max-height: 290px;
-  min-height: 220px;
-  border-radius: 16px;
+  aspect-ratio: 1 / 0.92;
+  max-height: 300px;
+  min-height: 228px;
+  border-radius: 18px;
   background: var(--radar-bg);
   border: 1px solid var(--border);
   overflow: hidden;
@@ -907,36 +955,111 @@ button, input, textarea {
   justify-content: center;
 }
 
+[data-theme="dark"] .radar-stage {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(127, 166, 142, 0.22), rgba(11, 15, 25, 0.08) 46%, rgba(11, 15, 25, 0.72) 100%),
+    var(--surface);
+  border-color: rgba(158, 194, 174, 0.18);
+}
+
+.radar-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.radar-crosshair.h {
+  width: 140%;
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--accent-soft) 28%, transparent);
+  transform: translate(-50%, -50%);
+}
+.radar-crosshair.v {
+  height: 140%;
+  width: 0;
+  border-left: 1px dashed color-mix(in srgb, var(--accent-soft) 28%, transparent);
+  transform: translate(-50%, -50%);
+}
+.radar-crosshair.d1 {
+  width: 150%;
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--accent-soft) 20%, transparent);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.radar-crosshair.d2 {
+  width: 150%;
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--accent-soft) 20%, transparent);
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
 .radar-ring {
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 1px solid var(--border-strong);
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 26%, var(--border-strong));
   pointer-events: none;
 }
-.radar-ring.r1 { width: 92px; height: 92px; border-color: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
-.radar-ring.r2 { width: 160px; height: 160px; }
-.radar-ring.r3 { width: 228px; height: 228px; border-style: dashed; }
+.radar-ring.r1 { width: 88px; height: 88px; border-color: color-mix(in srgb, var(--accent-soft) 52%, transparent); }
+.radar-ring.r2 { width: 148px; height: 148px; }
+.radar-ring.r3 { width: 212px; height: 212px; }
+.radar-ring.r4 { width: 280px; height: 280px; border-style: dashed; opacity: 0.7; }
+
+.radar-sweep {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  margin-left: -150px;
+  margin-top: -150px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 298deg,
+    color-mix(in srgb, var(--accent-soft) 6%, transparent) 318deg,
+    color-mix(in srgb, var(--accent-soft) 30%, transparent) 358deg,
+    transparent 360deg
+  );
+  animation: radarSweep 6.5s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes radarSweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 
 .radar-pulse {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 84px;
-  height: 84px;
-  margin-left: -42px;
-  margin-top: -42px;
+  width: 80px;
+  height: 80px;
+  margin-left: -40px;
+  margin-top: -40px;
   border-radius: 50%;
   border: 1.5px solid var(--accent-soft);
   animation: radarWave 3.2s ease-out infinite;
   pointer-events: none;
+  z-index: 1;
 }
 
 @keyframes radarWave {
-  0% { transform: scale(0.75); opacity: 0.7; }
-  100% { transform: scale(2.8); opacity: 0; }
+  0% { transform: scale(0.75); opacity: 0.65; }
+  100% { transform: scale(3.1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-sweep,
+  .radar-pulse {
+    animation: none;
+  }
 }
 
 .radar-rays {
@@ -945,7 +1068,7 @@ button, input, textarea {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
 }
 
 .radar-self {
@@ -965,6 +1088,7 @@ button, input, textarea {
   position: absolute;
   inset: 0;
   z-index: 4;
+  pointer-events: none;
 }
 
 .radar-peer {
@@ -976,15 +1100,16 @@ button, input, textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
+  pointer-events: auto;
   transition: transform 0.14s ease;
 }
 .radar-peer:hover { transform: translate(-50%, -54%) scale(1.05); }
 
 .node-circle {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
   background: var(--surface);
   border: 1.5px solid var(--border-strong);
@@ -994,15 +1119,15 @@ button, input, textarea {
   align-items: center;
   justify-content: center;
 }
-.node-circle svg { width: 20px; height: 20px; }
+.node-circle svg { width: 19px; height: 19px; }
 
 .node-circle.self {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   background: var(--accent-tint);
-  border-color: var(--accent);
+  border-color: var(--accent-soft);
   color: var(--accent);
-  box-shadow: 0 0 0 5px var(--glow);
+  box-shadow: 0 0 0 6px var(--glow), 0 0 22px var(--glow);
 }
 
 .radar-peer.selected .node-circle {
@@ -1013,21 +1138,46 @@ button, input, textarea {
 }
 
 .node-circle.lan { border-color: #3f9c66; }
+.node-circle.p2p { border-color: #4a90b8; }
 .node-circle.relay { border-color: #8f7ac7; }
+.node-circle.stale { border-color: #d4a359; border-style: dashed; }
 
 .node-caption {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--text);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 1px 7px;
   white-space: nowrap;
-  max-width: 110px;
+  max-width: 112px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.node-caption.self {
+  font-weight: 700;
+  border-color: color-mix(in srgb, var(--accent-soft) 50%, var(--border));
+}
+
+.node-mode-pill {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--muted);
+  line-height: 1.4;
+}
+.node-mode-pill.lan { color: #3f9c66; border-color: color-mix(in srgb, #3f9c66 45%, transparent); }
+.node-mode-pill.p2p { color: #4a90b8; border-color: color-mix(in srgb, #4a90b8 45%, transparent); }
+.node-mode-pill.relay { color: #8f7ac7; border-color: color-mix(in srgb, #8f7ac7 45%, transparent); }
+.node-mode-pill.stale { color: #d4a359; border-color: color-mix(in srgb, #d4a359 55%, transparent); }
 
 .peer-cards-list {
   display: flex;
@@ -1035,7 +1185,15 @@ button, input, textarea {
   gap: 7px;
 }
 
+.peer-row-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
 .peer-row-card {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -1052,6 +1210,26 @@ button, input, textarea {
 .peer-row-card.selected {
   background: var(--accent-tint);
   border-color: var(--accent);
+}
+.peer-row-card.stale {
+  border-style: dashed;
+  border-color: #d4a359;
+}
+
+.peer-reconnect-btn {
+  flex-shrink: 0;
+  padding: 0 9px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, #d4a359 55%, var(--border));
+  background: color-mix(in srgb, #d4a359 12%, var(--surface-2));
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.peer-reconnect-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
 }
 
 .peer-row-icon {
@@ -1076,7 +1254,7 @@ button, input, textarea {
   margin-top: auto;
   padding-top: 8px;
   border-top: 1px solid var(--border);
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 5px;
 }
@@ -1102,11 +1280,34 @@ button, input, textarea {
   .mobile-status-card,
   .mobile-footer,
   .dz-mobile-hint,
+  .dz-sub-mobile,
   .mobile-only-block {
     display: none;
   }
 
-  .panel-network { display: flex; }
+  .panel-network {
+    display: flex;
+  }
+
+  .panel-network > .panel-head,
+  .network-devices-wrap,
+  .network-footer {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-network > .panel-head {
+    flex-direction: row;
+  }
+
+  .panel-network .radar-stage {
+    order: unset;
+    height: auto;
+    min-height: 224px;
+    max-height: 290px;
+    aspect-ratio: 1 / 0.88;
+    border-radius: 16px;
+    box-shadow: none;
+  }
 
   .workspace {
     padding: 16px 20px 24px;
@@ -1123,11 +1324,14 @@ button, input, textarea {
   .panel-network {
     grid-column: 1;
     grid-row: 1 / 3;
+    order: unset;
   }
 
   .panel-send {
+    display: flex;
     grid-column: 2;
     grid-row: 1;
+    order: unset;
     background: var(--surface);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
@@ -1137,10 +1341,17 @@ button, input, textarea {
   .panel-inbox {
     grid-column: 2;
     grid-row: 2;
+    order: unset;
   }
 
-  /* Transform Circular Hero into Calm Dashed Dropzone Card */
+  .targets-card,
+  .text-beam-bar {
+    order: unset;
+  }
+
+  /* Transform Pill CTA into Calm Dashed Dropzone Card */
   .dropzone {
+    order: unset;
     margin: 0;
     width: 100%;
     height: auto;
@@ -1169,11 +1380,15 @@ button, input, textarea {
   .dz-core {
     width: 100%;
     height: auto;
+    flex-direction: column;
+    text-align: center;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
+    backdrop-filter: none;
     padding: 0;
   }
+  .dz-title-wrap { display: none; }
   .dz-title-mobile { display: none; }
   .dz-title-wide {
     display: block;

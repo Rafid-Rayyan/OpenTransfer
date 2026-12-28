@@ -22,7 +22,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=3.0.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.1.0" />
 </head>
 <body>
   <div class="app-frame">
@@ -91,9 +91,15 @@
         </div>
 
         <div class="radar-stage">
+          <div class="radar-crosshair h" aria-hidden="true"></div>
+          <div class="radar-crosshair v" aria-hidden="true"></div>
+          <div class="radar-crosshair d1" aria-hidden="true"></div>
+          <div class="radar-crosshair d2" aria-hidden="true"></div>
           <div class="radar-ring r1"></div>
           <div class="radar-ring r2"></div>
           <div class="radar-ring r3"></div>
+          <div class="radar-ring r4"></div>
+          <div class="radar-sweep" aria-hidden="true"></div>
           <div class="radar-pulse"></div>
           <svg id="radarRays" class="radar-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
 
@@ -146,7 +152,10 @@
             <div class="dz-arrow-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/><path d="M5 19h14"/></svg>
             </div>
-            <div class="dz-title-mobile">TAP TO<br />SEND FILES</div>
+            <div class="dz-title-wrap">
+              <div class="dz-title-mobile">TAP TO SEND FILES</div>
+              <div class="dz-sub-mobile">or drag files directly here</div>
+            </div>
             <div class="dz-title-wide">DRAG FILES HERE<br />OR CLICK TO BROWSE</div>
             <div class="dz-sub-wide">Files instantly transfer directly to the selected device</div>
           </div>
@@ -429,7 +438,7 @@
         </div>
 
         <div class="privacy-note">
-          <strong>OpenTransfer v3.0.0</strong> · Zero server storage. Direct WebRTC DTLS on Wi-Fi/P2P; ephemeral ECDH P-256 + AES-256-GCM relay fallback with OPFS disk streaming.
+          <strong>OpenTransfer v3.1.0</strong> · Zero server storage. Parallel LAN/STUN/presence discovery with direct WebRTC DTLS on Wi-Fi/P2P, ephemeral ECDH P-256 + AES-256-GCM relay fallback, and OPFS disk streaming.
         </div>
       </div>
     </div>
@@ -465,6 +474,6 @@
   </div>
 
   <div id="toastStack" class="toast-stack"></div>
-  <script src="/static/app.js?v=3.0.0"></script>
+  <script src="/static/app.js?v=3.1.0"></script>
 </body>
 </html>

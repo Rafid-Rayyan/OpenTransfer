@@ -4,9 +4,13 @@
   const CHUNK_SIZE = 48 * 1024;
   const LAN_CONNECT_TIMEOUT_MS = 3500;
   const REMOTE_CONNECT_TIMEOUT_MS = 2200;
-  const PING_INTERVAL_MS = 2500;
-  const PONG_TIMEOUT_MS = 5000;
+  const PING_INTERVAL_MS = 3500;
+  const PONG_TIMEOUT_MS = 12000;
+  const PEER_STALE_UI_MS = 9500;
   const INCOMING_STALE_MS = 18000;
+  const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "")
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IS_MOBILE = IS_IOS || /Android|Mobile/i.test(navigator.userAgent || "");
   const DONE_BANNER_HOLD_MS = 2800;
   const RING_CIRCUMFERENCE = 2 * Math.PI * 76; // 477.52...
   const HAS_E2E = Boolean(window.crypto && crypto.subtle);
@@ -380,6 +384,11 @@
     connTypes: new Map(),
     autoTried: new Set(),
     connectTimers: new Map(),
+    renegotiateTimers: new Map(),
+    peerLastHeard: new Map(),
+    peerStale: new Set(),
+    lanProbeState: "pending",
+    lanChannel: null,
     lastRadarSig: "",
     sameLanByPeer: new Map(),
     incomingFiles: new Map(),
@@ -635,18 +644,20 @@
 
   function routeDisplay(status) {
     switch (status) {
-      case "lan": return { cls: "lan", label: "Direct Local P2P" };
-      case "p2p": return { cls: "p2p", label: "Direct P2P" };
-      case "relay": return { cls: "relay", label: HAS_E2E ? "E2E Relay" : "Relay" };
-      case "connecting": return { cls: "connecting", label: "Connecting…" };
-      case "wifi": return { cls: "lan", label: "Same Wi-Fi" };
+      case "lan": return { cls: "lan", short: "LAN", label: "Direct Local P2P" };
+      case "p2p": return { cls: "p2p", short: "P2P", label: "Direct P2P" };
+      case "relay": return { cls: "relay", short: "Relay", label: HAS_E2E ? "E2E Relay" : "Relay" };
+      case "connecting": return { cls: "connecting", short: "Sync", label: "Connecting…" };
+      case "stale": return { cls: "stale", short: "Stale", label: "Heartbeat Dropped" };
+      case "wifi": return { cls: "lan", short: "LAN", label: "Same Wi-Fi" };
       case "remote":
-      default: return { cls: "p2p", label: "Remote" };
+      default: return { cls: "p2p", short: "P2P", label: "Remote" };
     }
   }
 
   function getPeerStatus(peer) {
     if (!peer) return "remote";
+    if (state.peerStale.has(peer.id)) return "stale";
     const dc = state.dcs.get(peer.id);
     if (dc && dc.readyState === "open") {
       const verified = state.connTypes.get(peer.id);
@@ -663,6 +674,7 @@
   // ---------- Theme System ----------
   function applyTheme(theme) {
     state.theme = theme === "dark" ? "dark" : "light";
+    document.documentElement.classList.add("theme-switching");
     document.documentElement.setAttribute("data-theme", state.theme);
     try { localStorage.setItem("ot_theme", state.theme); } catch {}
     metaThemeColor.setAttribute("content", state.theme === "dark" ? "#0B0F19" : "#F6F7F4");
@@ -673,12 +685,15 @@
     settingsThemeDesc.textContent = state.theme === "dark"
       ? "Midnight Blue-Black & Sage"
       : "Light Sage & Seafoam";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.documentElement.classList.remove("theme-switching");
+    }));
   }
 
   // ---------- Status / Room / Preferences UI ----------
   function syncSelfLabels() {
     const nm = state.self ? state.self.name : "You";
-    selfNameLabel.textContent = nm;
+    selfNameLabel.textContent = nm === "You" ? "You" : `${nm} (You)`;
     settingsDeviceName.textContent = nm;
     settingsDeviceMeta.textContent = `${osLabel} • ${deviceKind}`;
   }
@@ -722,11 +737,15 @@
       meshStatusText.textContent = navigator.onLine ? "Reconnecting…" : "Offline";
       mobileStatusText.textContent = navigator.onLine ? "Reconnecting…" : "Offline";
     } else if (anyPeer && !allLan) {
-      meshStatusText.textContent = `Cross-Network P2P${speedPart}`;
-      mobileStatusText.textContent = `Ready • Room ${code || ""}`.trim();
+      const lanNote = state.lanProbeState === "isolated" ? " • Router Isolated" : "";
+      meshStatusText.textContent = `Cross-Network P2P${lanNote}${speedPart}`;
+      mobileStatusText.textContent = `Ready • ${code ? `Room ${code}` : "P2P + Relay"}`.trim();
     } else {
-      meshStatusText.textContent = `Local P2P Mesh (Wi-Fi)${speedPart}`;
-      mobileStatusText.textContent = anyPeer ? "Ready • Same Wi-Fi" : "Scanning Same Wi-Fi…";
+      const probeTag = state.lanProbeState === "isolated" ? " (Relay Ready)" : " (Wi-Fi)";
+      meshStatusText.textContent = `Local P2P Mesh${probeTag}${speedPart}`;
+      mobileStatusText.textContent = anyPeer
+        ? (state.lanProbeState === "isolated" ? "Ready • Room Presence + Relay" : "Ready • Same Wi-Fi")
+        : "Scanning Same Wi-Fi…";
     }
 
     xferFooterText.textContent = code ? `Room Code: ${code} • Secure P2P` : "Same Wi-Fi • Secure P2P";
@@ -916,9 +935,10 @@
 
   function renderPeersUI() {
     ensureSelection();
-    const sig = `${state.sendToAll ? 1 : 0}|${state.selectedPeerId || ""}|` + state.peers.map((p) => {
+    const isPhone = window.innerWidth < 768;
+    const sig = `${isPhone ? 1 : 0}|${state.sendToAll ? 1 : 0}|${state.selectedPeerId || ""}|` + state.peers.map((p) => {
       const d = routeDisplay(getPeerStatus(p));
-      return `${p.id}:${p.name}:${p.deviceKind}:${p.sameLan ? 1 : 0}:${d.cls}`;
+      return `${p.id}:${p.name}:${p.deviceKind}:${p.sameLan ? 1 : 0}:${d.cls}:${state.peerStale.has(p.id) ? 1 : 0}`;
     }).join(";");
     if (sig === state.lastRadarSig) return;
     state.lastRadarSig = sig;
@@ -929,13 +949,18 @@
     const tCard = targetChips.closest(".targets-card");
     if (tCard) tCard.classList.toggle("no-peers", state.peers.length === 0);
 
-    // 1. Radar (Tablet & Desktop)
+    // 1. Orbital Radar (Phone, Tablet & Desktop)
     radarPeersLayer.textContent = "";
     radarRays.textContent = "";
-    const slots = [
-      { x: 22, y: 34 }, { x: 78, y: 34 }, { x: 24, y: 74 }, { x: 76, y: 74 },
-      { x: 50, y: 16 }, { x: 14, y: 54 }, { x: 86, y: 54 }, { x: 50, y: 84 },
-    ];
+    const slots = isPhone
+      ? [
+          { x: 22, y: 28 }, { x: 78, y: 28 }, { x: 18, y: 60 },
+          { x: 82, y: 60 }, { x: 50, y: 16 }, { x: 50, y: 34 },
+        ]
+      : [
+          { x: 22, y: 30 }, { x: 78, y: 30 }, { x: 22, y: 74 }, { x: 78, y: 74 },
+          { x: 50, y: 16 }, { x: 14, y: 52 }, { x: 86, y: 52 }, { x: 50, y: 84 },
+        ];
     const NS = "http://www.w3.org/2000/svg";
     state.peers.slice(0, slots.length).forEach((p, idx) => {
       const pos = slots[idx];
@@ -948,9 +973,10 @@
       line.setAttribute("y1", "50");
       line.setAttribute("x2", String(pos.x));
       line.setAttribute("y2", String(pos.y));
-      line.setAttribute("stroke", selected ? "var(--accent)" : "var(--border-strong)");
-      line.setAttribute("stroke-width", selected ? "1.1" : "0.6");
-      line.setAttribute("stroke-opacity", selected ? "0.85" : "0.55");
+      line.setAttribute("stroke", st === "stale" ? "#d4a359" : (selected ? "var(--accent)" : "var(--border-strong)"));
+      line.setAttribute("stroke-width", selected ? "1.1" : "0.65");
+      line.setAttribute("stroke-dasharray", st === "stale" ? "2 2" : "none");
+      line.setAttribute("stroke-opacity", selected ? "0.9" : "0.6");
       radarRays.appendChild(line);
 
       const btn = document.createElement("button");
@@ -959,6 +985,10 @@
       btn.style.left = `${pos.x}%`;
       btn.style.top = `${pos.y}%`;
       btn.addEventListener("click", () => {
+        if (st === "stale") {
+          reconnectPeer(p.id);
+          return;
+        }
         state.sendToAll = false;
         state.selectedPeerId = p.id;
         renderPeersUI();
@@ -971,20 +1001,30 @@
       const cap = document.createElement("span");
       cap.className = "node-caption";
       cap.textContent = p.name;
+      const modePill = document.createElement("span");
+      modePill.className = `node-mode-pill ${d.cls}`;
+      modePill.textContent = d.short;
 
       btn.appendChild(circle);
       btn.appendChild(cap);
+      btn.appendChild(modePill);
       radarPeersLayer.appendChild(btn);
     });
 
     // 2. Column 1 Quick Device Cards (Tablet & Desktop)
     desktopPeersList.textContent = "";
     state.peers.forEach((p) => {
-      const d = routeDisplay(getPeerStatus(p));
+      const st = getPeerStatus(p);
+      const d = routeDisplay(st);
+      const isStale = st === "stale";
       const selected = state.sendToAll || state.selectedPeerId === p.id;
+
+      const wrap = document.createElement("div");
+      wrap.className = "peer-row-wrap";
+
       const row = document.createElement("button");
       row.type = "button";
-      row.className = `peer-row-card${selected ? " selected" : ""}`;
+      row.className = `peer-row-card${selected ? " selected" : ""}${isStale ? " stale" : ""}`;
       row.addEventListener("click", () => {
         state.sendToAll = false;
         state.selectedPeerId = p.id;
@@ -1001,25 +1041,42 @@
       nm.textContent = p.name;
       const sb = document.createElement("div");
       sb.className = "peer-row-sub";
-      sb.textContent = `${d.label} • Click to Send`;
+      sb.textContent = isStale ? "Heartbeat dropped" : `${d.short} • ${d.label}`;
       meta.appendChild(nm);
       meta.appendChild(sb);
       row.appendChild(ic);
       row.appendChild(meta);
-      desktopPeersList.appendChild(row);
+      wrap.appendChild(row);
+
+      if (isStale || st === "relay") {
+        const recBtn = document.createElement("button");
+        recBtn.type = "button";
+        recBtn.className = "peer-reconnect-btn";
+        recBtn.title = "Reconnect Peer (try direct WebRTC)";
+        recBtn.textContent = isStale ? "Reconnect" : "Retry P2P";
+        recBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          reconnectPeer(p.id);
+        });
+        wrap.appendChild(recBtn);
+      }
+
+      desktopPeersList.appendChild(wrap);
     });
 
     // 3. One-Tap Target Chips (Phone, Tablet & Desktop)
     targetChips.textContent = "";
     state.peers.forEach((p) => {
-      const d = routeDisplay(getPeerStatus(p));
+      const st = getPeerStatus(p);
+      const d = routeDisplay(st);
+      const isStale = st === "stale";
       const selected = !state.sendToAll && state.selectedPeerId === p.id;
       const chip = document.createElement("button");
       chip.type = "button";
-      chip.className = `target-chip${selected ? " selected" : ""}`;
+      chip.className = `target-chip${selected ? " selected" : ""}${isStale ? " stale" : ""}`;
       chip.appendChild(deviceSvg(p.deviceKind));
       const span = document.createElement("span");
-      span.textContent = p.name;
+      span.textContent = `${p.name} · ${d.short}`;
       const dot = document.createElement("span");
       dot.className = `chip-route-dot ${d.cls}`;
       chip.appendChild(span);
@@ -1028,9 +1085,18 @@
         state.sendToAll = false;
         state.selectedPeerId = p.id;
         renderPeersUI();
-        toast(`Selected ${p.name}`, "info");
+        toast(`Selected ${p.name} (${d.label})`, "info");
       });
       targetChips.appendChild(chip);
+
+      if (isStale) {
+        const rec = document.createElement("button");
+        rec.type = "button";
+        rec.className = "chip-reconnect-btn";
+        rec.textContent = `Reconnect ${p.name}`;
+        rec.addEventListener("click", () => reconnectPeer(p.id));
+        targetChips.appendChild(rec);
+      }
     });
 
     if (state.peers.length >= 2) {
@@ -1051,6 +1117,56 @@
   function clearConnectTimer(peerId) {
     const t = state.connectTimers.get(peerId);
     if (t) { clearTimeout(t); state.connectTimers.delete(peerId); }
+  }
+
+  function clearRenegotiateTimer(peerId) {
+    const t = state.renegotiateTimers.get(peerId);
+    if (t) { clearTimeout(t); state.renegotiateTimers.delete(peerId); }
+  }
+
+  function isPeerInActiveTransfer(peerId) {
+    if (state.activeOutgoing && state.activeOutgoing.peerId === peerId) return true;
+    for (const item of state.incomingFiles.values()) {
+      if (item.fromId === peerId) return true;
+    }
+    return false;
+  }
+
+  function scheduleAutoRenegotiate(peerId, delayMs = 1500) {
+    if (!peerId || state.renegotiateTimers.has(peerId)) return;
+    const timer = setTimeout(() => {
+      state.renegotiateTimers.delete(peerId);
+      const stillHere = state.peers.some((p) => p.id === peerId);
+      if (!stillHere || isPeerInActiveTransfer(peerId)) return;
+      const dc = state.dcs.get(peerId);
+      if (dc && dc.readyState === "open") return;
+      if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+      state.autoTried.delete(peerId);
+      if (state.self && state.self.id > peerId) {
+        state.autoTried.add(peerId);
+        initiateDirectConnection(peerId);
+      }
+    }, delayMs);
+    state.renegotiateTimers.set(peerId, timer);
+  }
+
+  function reconnectPeer(peerId, notifyRemote = true) {
+    if (!peerId) return;
+    clearRenegotiateTimer(peerId);
+    state.peerStale.delete(peerId);
+    state.peerLastHeard.set(peerId, Date.now());
+    teardownPeer(peerId, true);
+    state.lastRadarSig = "";
+    renderPeersUI();
+    if (notifyRemote && state.ws && state.ws.readyState === WebSocket.OPEN) {
+      try { state.ws.send(JSON.stringify({ type: "reconnect", to: peerId })); } catch {}
+    }
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+      try { state.ws.send(JSON.stringify({ type: "refresh" })); } catch {}
+    }
+    state.autoTried.add(peerId);
+    initiateDirectConnection(peerId);
+    toast(`Reconnecting to ${peerName(peerId)}…`, "info");
   }
 
   function clearRelayCrypto(peerId) {
@@ -1089,6 +1205,7 @@
 
   function teardownPeer(peerId, resetAutoTried = false) {
     clearConnectTimer(peerId);
+    clearRenegotiateTimer(peerId);
     clearRelayCrypto(peerId);
     const dc = state.dcs.get(peerId);
     if (dc) { try { dc.onopen = null; dc.onmessage = null; dc.onclose = null; dc.close(); } catch {} state.dcs.delete(peerId); }
@@ -1105,6 +1222,64 @@
       teardownPeer(pid, true);
     }
     state.sameLanByPeer.clear();
+    state.peerStale.clear();
+    state.peerLastHeard.clear();
+  }
+
+  async function probeLocalLanCandidates() {
+    if (typeof RTCPeerConnection !== "function") {
+      state.lanProbeState = "isolated";
+      return;
+    }
+    let foundHost = false;
+    let probePc = null;
+    try {
+      probePc = new RTCPeerConnection({ iceServers: [] });
+      probePc.createDataChannel("lan-probe");
+      const done = new Promise((resolve) => {
+        const timer = setTimeout(resolve, 1400);
+        probePc.onicecandidate = (ev) => {
+          if (!ev.candidate) { clearTimeout(timer); resolve(); return; }
+          const candStr = ev.candidate.candidate || "";
+          if (/\btyp host\b/.test(candStr) || /\.local\b/.test(candStr)) foundHost = true;
+        };
+      });
+      const offer = await probePc.createOffer();
+      await probePc.setLocalDescription(offer);
+      await done;
+    } catch {
+      foundHost = false;
+    } finally {
+      if (probePc) { try { probePc.close(); } catch {} }
+    }
+    state.lanProbeState = foundHost ? "ok" : "isolated";
+    renderStatusUI();
+  }
+
+  async function refreshIceServers() {
+    try {
+      const res = await fetch("/api/ice-servers", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.iceServers) && data.iceServers.length) {
+        state.iceServers = data.iceServers;
+        state.turnConfigured = Boolean(data.turnConfigured);
+      }
+    } catch {}
+  }
+
+  function initBroadcastDiscovery() {
+    if (typeof BroadcastChannel !== "function" || state.lanChannel) return;
+    try {
+      const ch = new BroadcastChannel("opentransfer-lan");
+      ch.onmessage = () => {
+        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+          try { state.ws.send(JSON.stringify({ type: "refresh" })); } catch {}
+        }
+      };
+      ch.postMessage({ type: "hello", deviceId, at: Date.now() });
+      state.lanChannel = ch;
+    } catch {}
   }
 
   async function detectPublicIpv4(forceSend = false) {
@@ -1147,17 +1322,27 @@
       deduped.push(p);
     }
 
+    const nowMs = Date.now();
     const activeIds = new Set(deduped.map((p) => p.id));
     for (const pid of Array.from(state.sameLanByPeer.keys())) {
       if (!activeIds.has(pid)) {
-        teardownPeer(pid, true);
+        if (!isPeerInActiveTransfer(pid)) teardownPeer(pid, true);
         state.sameLanByPeer.delete(pid);
+        state.peerLastHeard.delete(pid);
+        state.peerStale.delete(pid);
       }
     }
     for (const p of deduped) {
+      const serverAge = typeof p.lastSeenAgoMs === "number" ? p.lastSeenAgoMs : 0;
+      state.peerLastHeard.set(p.id, nowMs - serverAge);
+      if (serverAge > PEER_STALE_UI_MS) state.peerStale.add(p.id);
+      else state.peerStale.delete(p.id);
+
       const prevLan = state.sameLanByPeer.get(p.id);
       if (prevLan !== undefined && prevLan !== Boolean(p.sameLan)) {
-        teardownPeer(p.id, true);
+        if (!isPeerInActiveTransfer(p.id)) {
+          teardownPeer(p.id, true);
+        }
         if (!p.sameLan && p.viaRoom) toast(`${p.name} left Wi-Fi (paired via Room ${p.viaRoom})`, "info");
         else if (p.sameLan) toast(`${p.name} is on your Wi-Fi!`, "ok");
       }
@@ -1213,7 +1398,11 @@
       state.wsRetry = 0;
       state.lastPongAt = Date.now();
       renderStatusUI();
+      // Run 3-layer parallel discovery: LAN probe + IPv4 dual-stack hint + STUN/TURN refresh
+      probeLocalLanCandidates();
       detectPublicIpv4(true);
+      refreshIceServers();
+      initBroadcastDiscovery();
       stopPingTimer();
       const sendPing = () => {
         if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
@@ -1264,8 +1453,28 @@
         state.autoCloseOnRoomPeer = false;
         renderStatusUI();
       } else if (msg.type === "signal") {
+        if (msg.from) {
+          state.peerLastHeard.set(msg.from, Date.now());
+          state.peerStale.delete(msg.from);
+        }
         await handleSignal(msg.from, msg.signal);
+      } else if (msg.type === "reconnect-request") {
+        if (msg.from && !isPeerInActiveTransfer(msg.from)) {
+          state.peerStale.delete(msg.from);
+          state.peerLastHeard.set(msg.from, Date.now());
+          teardownPeer(msg.from, true);
+          state.lastRadarSig = "";
+          renderPeersUI();
+          if (state.self && state.self.id > msg.from) {
+            state.autoTried.add(msg.from);
+            initiateDirectConnection(msg.from);
+          }
+        }
       } else if (msg.type === "relay") {
+        if (msg.from) {
+          state.peerLastHeard.set(msg.from, Date.now());
+          state.peerStale.delete(msg.from);
+        }
         handleIncomingRelay(msg.from, msg.fromPeer, msg.payload);
       }
     };
@@ -1527,9 +1736,13 @@
         state.dcs.delete(peerId);
         if (state.connTypes.get(peerId) !== "relay") state.connTypes.delete(peerId);
         renderPeersUI();
+        // Post-transfer persistence: keep peer in room & gently auto-renegotiate a fresh DataChannel
+        scheduleAutoRenegotiate(peerId, 1600);
       }
     };
     dc.onmessage = (ev) => {
+      state.peerLastHeard.set(peerId, Date.now());
+      state.peerStale.delete(peerId);
       if (typeof ev.data === "string") {
         handleIncomingMeta(peerId, null, JSON.parse(ev.data), state.connTypes.get(peerId) || "p2p");
       } else {
@@ -1879,12 +2092,17 @@
     } catch (e) {
       toast(e.message, "err");
     } finally {
+      const prevPeer = state.activeOutgoing ? state.activeOutgoing.peerId : null;
       state.activeOutgoing = null;
       state.cancelBatch = false;
       state.transferPaused = false;
       wakePauseWaiters();
       filePicker.value = "";
       transferModal.classList.add("hidden");
+      // Keep room & signaling alive; reopen DataChannel if it closed during/after transfer
+      if (prevPeer) scheduleAutoRenegotiate(prevPeer, 1200);
+      renderStatusUI();
+      renderPeersUI();
     }
   }
 
@@ -2041,9 +2259,25 @@
     for (const [id, item] of Array.from(state.incomingFiles.entries())) {
       if (now - item.lastChunkAt > INCOMING_STALE_MS) {
         removeIncomingItem(id);
-        toast(`Transfer of ${item.meta.name} from ${item.fromName} stopped`, "err");
+        // Keep room, signaling socket, and peer intact after timeout; allow fresh renegotiation
+        if (item.fromId) scheduleAutoRenegotiate(item.fromId, 1200);
+        toast(`Transfer of ${item.meta.name} from ${item.fromName} timed out — peer stays in room`, "err");
       }
     }
+    const wall = Date.now();
+    let staleChanged = false;
+    for (const p of state.peers) {
+      const last = state.peerLastHeard.get(p.id) || wall;
+      const shouldBeStale = (wall - last) > PEER_STALE_UI_MS;
+      if (shouldBeStale && !state.peerStale.has(p.id)) {
+        state.peerStale.add(p.id);
+        staleChanged = true;
+      } else if (!shouldBeStale && state.peerStale.has(p.id)) {
+        state.peerStale.delete(p.id);
+        staleChanged = true;
+      }
+    }
+    if (staleChanged) renderPeersUI();
   }, 2000);
 
   function handleIncomingMeta(peerId, fromPeer, meta, route) {
@@ -2124,16 +2358,18 @@
     }
   }
 
-  function triggerAutoDownload(url, fileName) {
+  function triggerAutoDownload(dlUrl, fileName) {
     try {
+      // Never auto-open/preview on iOS Safari — keep user in control via Save button / Files sheet
+      if (IS_IOS) return false;
       const a = document.createElement("a");
-      a.href = url;
+      a.href = dlUrl;
       a.download = fileName || "download";
-      a.rel = "noopener";
+      a.rel = "noopener noreferrer";
       a.style.display = "none";
       document.body.appendChild(a);
       a.click();
-      setTimeout(() => a.remove(), 100);
+      setTimeout(() => a.remove(), 120);
       return true;
     } catch { return false; }
   }
@@ -2150,15 +2386,24 @@
       blob = new Blob(item.chunks, { type: item.meta.mime || "application/octet-stream" });
       item.chunks = [];
     }
+    // Thumbnail & Web Share API use original MIME; download anchor uses octet-stream to prevent inline preview hijacking
     const url = URL.createObjectURL(blob);
+    const dlBlob = blob.slice(0, blob.size, "application/octet-stream");
+    const dlUrl = URL.createObjectURL(dlBlob);
+
     let folderSaved = false;
     let savedName = item.meta.name;
     let folderLabel = "";
     let autoDownloaded = false;
     if (state.autoDownload) {
       const fRes = await saveBlobToOpenTransferFolder(blob, item.meta.name);
-      if (fRes.saved) { folderSaved = true; savedName = fRes.savedName || item.meta.name; folderLabel = fRes.folderLabel || "OpenTransfer"; }
-      else autoDownloaded = triggerAutoDownload(url, item.meta.name);
+      if (fRes.saved) {
+        folderSaved = true;
+        savedName = fRes.savedName || item.meta.name;
+        folderLabel = fRes.folderLabel || "OpenTransfer";
+      } else if (!IS_IOS) {
+        autoDownloaded = triggerAutoDownload(dlUrl, item.meta.name);
+      }
     }
 
     const rec = {
@@ -2174,6 +2419,7 @@
       folderLabel,
       autoDownloaded,
       url,
+      dlUrl,
     };
     addReceived(rec);
     removeIncomingItem(item.meta.id);
@@ -2198,8 +2444,8 @@
     completeFolderNote.textContent = anyFolder
       ? `📁 Saved to ${items[0].folderLabel || "OpenTransfer"}\\ folder`
       : anyAuto
-        ? "📁 Saved to your Downloads folder"
-        : "📁 Ready to download below";
+        ? "📁 Download started — tap Save below if needed"
+        : (IS_MOBILE ? "📁 Ready — tap Save to download (no auto-open)" : "📁 Ready to download below");
 
     completeItemsList.textContent = "";
     items.forEach((it) => {
@@ -2229,10 +2475,19 @@
       nm.textContent = `${it.fileName} (${formatBytes(it.fileSize)})`;
       const st = document.createElement("div");
       st.className = "recv-saved-pill";
-      st.textContent = it.folderSaved || it.autoDownloaded ? "✓ Auto-Saved" : "Ready";
+      st.textContent = it.folderSaved || it.autoDownloaded ? "✓ Auto-Saved" : "Ready to Save";
       info.appendChild(nm);
       info.appendChild(st);
       row.appendChild(info);
+
+      const dlBtn = document.createElement("a");
+      dlBtn.className = "mini-action";
+      dlBtn.href = it.dlUrl || it.url;
+      dlBtn.download = it.fileName;
+      dlBtn.rel = "noopener noreferrer";
+      dlBtn.textContent = "Save";
+      row.appendChild(dlBtn);
+
       completeItemsList.appendChild(row);
     });
 
@@ -2354,9 +2609,10 @@
       right.className = "recv-right-actions";
       const dl = document.createElement("a");
       dl.className = "mini-action";
-      dl.href = it.url;
+      dl.href = it.dlUrl || it.url;
       dl.download = it.fileName;
-      dl.textContent = (it.folderSaved || it.autoDownloaded) ? "Save" : "Get";
+      dl.rel = "noopener noreferrer";
+      dl.textContent = (it.folderSaved || it.autoDownloaded) ? "Save" : "Download";
       right.appendChild(dl);
 
       if (typeof navigator.share === "function" && typeof navigator.canShare === "function") {
@@ -2386,6 +2642,7 @@
   function releaseReceivedResources() {
     for (const it of state.received) {
       if (it.url) { try { URL.revokeObjectURL(it.url); } catch {} }
+      if (it.dlUrl) { try { URL.revokeObjectURL(it.dlUrl); } catch {} }
       if (it.opfsName) opfsStore.deleteFile(it.opfsName);
     }
     state.received = [];
@@ -2440,9 +2697,15 @@
   const doRescan = () => {
     teardownAllPeers();
     state.lastRadarSig = "";
+    probeLocalLanCandidates();
+    refreshIceServers();
     ensureFreshConnection();
     toast("Scanning network…", "info");
   };
+  window.addEventListener("resize", () => {
+    state.lastRadarSig = "";
+    renderPeersUI();
+  });
   rescanBtn.addEventListener("click", doRescan);
   mobileRescanBtn.addEventListener("click", doRescan);
   selfNodeBtn.addEventListener("click", promptRename);

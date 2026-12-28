@@ -201,22 +201,22 @@ def test_lan_hint_replacement_and_stale_pruning():
             assert after == []
 
 
-def test_no_cache_headers_and_version_140():
+def test_no_cache_headers_and_version_310():
     with TestClient(create_app()) as c:
         r_root = c.get("/")
         assert r_root.status_code == 200
         assert "no-store" in r_root.headers.get("cache-control", "")
         assert "incomingOverlay" in r_root.text
-        assert "?v=3.0.0" in r_root.text
+        assert "?v=3.1.0" in r_root.text
 
         r_js = c.get("/static/app.js")
         assert r_js.status_code == 200
         assert "no-store" in r_js.headers.get("cache-control", "")
 
         h = c.get("/api/health").json()
-        assert h["version"] == "3.0.0"
+        assert h["version"] == "3.1.0"
         assert h["e2eRelay"] is True
-        assert h["stalePeerSeconds"] == 6.5
+        assert h["stalePeerSeconds"] == 14.0
 
 
 def test_non_blocking_evict_on_dead_socket():
@@ -275,28 +275,6 @@ def test_cloudflare_turn_dynamic_credentials_and_caching(monkeypatch):
     monkeypatch.setenv("CF_TURN_KEY_ID", "cf_key_test")
     monkeypatch.setenv("CF_TURN_API_TOKEN", "cf_tok_test")
     server._CF_TURN_CACHE.update({"expires_at": 0.0, "iceServers": None, "cookie": None})
-
-
-def test_e2e_relay_envelopes_forwarded_opaque():
-    with TestClient(create_app()) as c:
-        with c.websocket_connect("/ws?name=Alice&room=778899") as a, \
-             c.websocket_connect("/ws?name=Bob&room=778899") as b:
-            a.receive_json()
-            a.receive_json()
-            bw = b.receive_json()
-            bid = bw["self"]["id"]
-            a.receive_json()
-            b.receive_json()
-
-            envelopes = [
-                {"type": "e2e-pub", "kid": "abcd1234", "pub": {"kty": "EC", "crv": "P-256", "x": "aa", "y": "bb"}, "reply": True},
-                {"type": "e2e-enc", "kid": "abcd1234", "iv": "MTIzNDU2Nzg5MDEy", "ct": "Y2lwaGVydGV4dA=="},
-                {"type": "e2e-chunk", "id": "f1", "kid": "abcd1234", "iv": "MTIzNDU2Nzg5MDEy", "ct": "Y2h1bms="},
-            ]
-            for env in envelopes:
-                a.send_json({"type": "relay", "to": bid, "payload": env})
-            got = [b.receive_json()["payload"] for _ in envelopes]
-            assert got == envelopes
     monkeypatch.setattr(server.httpx, "AsyncClient", FakeAsyncClient)
 
     with TestClient(server.create_app()) as c:
@@ -311,6 +289,25 @@ def test_e2e_relay_envelopes_forwarded_opaque():
         assert r1["iceServers"] == r2["iceServers"]
 
     server._CF_TURN_CACHE.update({"expires_at": 0.0, "iceServers": None, "cookie": None})
+
+
+def test_reconnect_request_forwarded_between_room_peers():
+    with TestClient(create_app()) as c:
+        with c.websocket_connect("/ws?name=Alice&room=969461") as a, \
+             c.websocket_connect("/ws?name=Bob&room=969461") as b:
+            aw = a.receive_json()
+            aid = aw["self"]["id"]
+            a.receive_json()
+            bw = b.receive_json()
+            bid = bw["self"]["id"]
+            a.receive_json()
+            b.receive_json()
+
+            a.send_json({"type": "reconnect", "to": bid})
+            got = b.receive_json()
+            assert got["type"] == "reconnect-request"
+            assert got["from"] == aid
+            assert got["fromPeer"]["name"] == "Alice"
 
 
 def test_e2e_relay_envelopes_forwarded_opaque():

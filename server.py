@@ -39,8 +39,8 @@ STATIC_DIR = BASE_DIR / "static"
 
 _ROOM_CODE_RE = re.compile(r"^[A-Z0-9]{4,12}$")
 _DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
-STALE_PEER_SECONDS = 6.5
-WS_IDLE_TIMEOUT_SECONDS = 8.0
+STALE_PEER_SECONDS = 14.0
+WS_IDLE_TIMEOUT_SECONDS = 18.0
 
 _ADJECTIVES = (
     "Swift", "Neon", "Cobalt", "Amber", "Arctic", "Lunar", "Solar", "Azure",
@@ -345,6 +345,7 @@ class SignalingHub:
         me = self.peers.get(peer_id)
         if not me:
             return []
+        now = time.monotonic()
         seen: dict[str, dict[str, Any]] = {}
         for room_id in me.rooms:
             is_code = room_id.startswith("code:")
@@ -361,6 +362,7 @@ class SignalingHub:
                     info = other.public_info()
                     info["sameLan"] = same_lan
                     info["viaRoom"] = room_id[5:] if is_code else None
+                    info["lastSeenAgoMs"] = max(0, int((now - other.last_seen) * 1000))
                     seen[other_id] = info
                 else:
                     if same_lan:
@@ -393,7 +395,7 @@ class SignalingHub:
 
 def create_app() -> FastAPI:
     hub = SignalingHub()
-    app = FastAPI(title="OpenTransfer", version="3.0.0")
+    app = FastAPI(title="OpenTransfer", version="3.1.0")
     app.state.hub = hub
 
     app.add_middleware(
@@ -429,7 +431,7 @@ def create_app() -> FastAPI:
         return {
             "ok": True,
             "app": "OpenTransfer",
-            "version": "3.0.0",
+            "version": "3.1.0",
             "peers": len(hub.peers),
             "rooms": len(hub.rooms),
             "turnConfigured": _turn_is_configured(),
@@ -551,7 +553,26 @@ def create_app() -> FastAPI:
                         await hub.broadcast_room_roster(stale_rooms)
                     await hub.send_json(
                         peer_id,
-                        {"type": "pong", "peers": hub.visible_peers(peer_id)},
+                        {
+                            "type": "pong",
+                            "serverTime": int(time.time() * 1000),
+                            "peers": hub.visible_peers(peer_id),
+                        },
+                    )
+                elif mtype == "reconnect":
+                    target_id = str(msg.get("to") or "")
+                    target = hub.peers.get(target_id)
+                    if not target or target_id == peer_id:
+                        continue
+                    if not (peer.rooms & target.rooms):
+                        continue
+                    await hub.send_json(
+                        target_id,
+                        {
+                            "type": "reconnect-request",
+                            "from": peer_id,
+                            "fromPeer": peer.public_info(),
+                        },
                     )
                 elif mtype == "refresh":
                     stale_rooms = hub.prune_stale()
