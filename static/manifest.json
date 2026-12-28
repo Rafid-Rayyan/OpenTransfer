@@ -4,6 +4,6 @@
   "description": "Zero-install peer-to-peer file & text transfer — direct LAN on Wi-Fi, E2E encrypted WebRTC anywhere",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFF9F0",
-  "theme_color": "#FF5033"
+  "background_color": "#F6F7F4",
+  "theme_color": "#5E826B"
 }

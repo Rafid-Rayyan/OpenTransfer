@@ -1,502 +1,470 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFF9F0" />
+  <meta id="metaThemeColor" name="theme-color" content="#F6F7F4" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="OpenTransfer" />
-  <title>OpenTransfer — Instant Browser File &amp; Text Transfer</title>
+  <title>OpenTransfer — Instant Peer-to-Peer File &amp; Text Transfer</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.0.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("ot_theme");
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=3.0.0" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Subtle App Brand Strip -->
-    <header class="app-header">
-      <button id="brandHomeBtn" class="brand-btn" type="button" aria-label="OpenTransfer Home">
-        <span class="brand-badge">OT</span>
-        <span class="brand-word">OpenTransfer</span>
-      </button>
-      <div class="header-right">
-        <button id="renameBtn" class="mini-chip" type="button" title="Rename this device">
-          <span class="status-dot" id="sigDot"></span>
-          <span id="selfNameChip">You</span>
+  <div class="app-frame">
+    <!-- ==================== ADAPTIVE TOP BAR ==================== -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="brandBtn" class="brand" type="button" aria-label="OpenTransfer Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 16-4-4 4-4"/><path d="M3 12h14"/><path d="m17 8 4 4-4 4"/></svg>
+          </span>
+          <span class="brand-name">OpenTransfer</span>
         </button>
-        <button id="rescanBtn" class="mini-chip icon-chip" type="button" title="Rescan nearby devices" aria-label="Rescan">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+
+        <button id="roomPillBtn" class="room-pill" type="button" title="Pair across networks or view Room QR">
+          <span id="roomPillText" class="mono">Same Wi-Fi</span>
+          <span class="room-pill-sep">•</span>
+          <span id="roomConnText">Auto-Discovery</span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <div id="meshStatusPill" class="mesh-pill" title="Active connection status">
+          <span id="sigDot" class="status-dot"></span>
+          <span id="meshStatusText">Connecting…</span>
+        </div>
+
+        <button id="themeToggleBtn" class="btn-icon" type="button" title="Switch Light / Dark theme" aria-label="Switch theme">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+
+        <button id="inviteBtn" class="btn-invite" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          <span class="invite-label-full">Invite Device • QR</span>
+          <span class="invite-label-short">Invite</span>
+        </button>
+
+        <button id="settingsBtn" class="btn-icon settings-trigger" type="button" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="settings-label">Settings</span>
         </button>
       </div>
     </header>
 
-    <!-- Main Scrollable Viewport -->
-    <main class="views-wrap">
-      <!-- ==================== SCREEN 01: DISCOVERY & RADAR ==================== -->
-      <section id="viewDiscovery" class="view active" aria-label="Device Radar and Discovery">
-        <button id="topRoomCard" class="bento top-status-card clickable" type="button">
-          <div class="top-status-left">
-            <div class="room-title" id="discRoomTitle">Same Wi-Fi</div>
-            <div class="room-sub-mono" id="discRoomSub">Auto-discovery active</div>
-          </div>
-          <span class="coral-pill" id="sigStatusPill">Ready • P2P + Auto-Relay</span>
-        </button>
+    <!-- ==================== 3-VIEWPORT RESPONSIVE WORKSPACE ==================== -->
+    <main class="workspace">
+      <!-- MOBILE-ONLY COMPACT ROOM CARD (matches Phone Spec 01) -->
+      <section class="mobile-status-card" aria-label="Room status">
+        <div class="m-status-top">
+          <div class="m-status-title" id="mobileRoomTitle">Same Wi-Fi • Auto-Discovery</div>
+          <button id="mobileRescanBtn" class="m-refresh-btn" type="button" aria-label="Rescan devices" title="Rescan devices">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+        </div>
+        <div class="m-status-sub">
+          <span id="mobileSigDot" class="status-dot"></span>
+          <span id="mobileStatusText">Ready • Same Wi-Fi</span>
+        </div>
+      </section>
 
-        <div class="bento aurora-box radar-hero">
-          <div class="aurora-dither"></div>
-          <div class="radar-grid-cross">
-            <span class="cross-h"></span>
-            <span class="cross-v"></span>
-          </div>
-          <div class="radar-ring rr1"></div>
-          <div class="radar-ring rr2"></div>
-          <div class="radar-ring rr3"></div>
+      <!-- COLUMN 1 / TABLET LEFT PANE: CONNECTED NETWORK RADAR & PEERS -->
+      <section class="panel panel-network" aria-label="Connected network">
+        <div class="panel-head">
+          <h2 class="panel-title">Connected Network</h2>
+          <button id="rescanBtn" class="panel-link" type="button" title="Refresh nearby devices">Rescan</button>
+        </div>
+
+        <div class="radar-stage">
+          <div class="radar-ring r1"></div>
+          <div class="radar-ring r2"></div>
+          <div class="radar-ring r3"></div>
           <div class="radar-pulse"></div>
-
-          <!-- Dynamic glowing rays connecting center node to peers -->
           <svg id="radarRays" class="radar-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
 
-          <!-- Center Node (Self) -->
-          <div class="self-sticker">
-            <div id="selfAvatar" class="sticker-icon self"></div>
-            <div id="selfNameLabel" class="sticker-pill self">You</div>
+          <button id="selfNodeBtn" class="radar-self" type="button" title="Click to rename this device">
+            <div id="selfAvatar" class="node-circle self"></div>
+            <span id="selfNameLabel" class="node-caption self">You</span>
+          </button>
+
+          <div id="radarPeersLayer" class="radar-peers"></div>
+        </div>
+
+        <div class="network-devices-wrap">
+          <div class="sub-label">Quick device cards</div>
+          <div id="desktopPeersList" class="peer-cards-list"></div>
+          <div id="desktopEmptyTip" class="empty-inline">
+            Open <strong>OpenTransfer</strong> on another device on the same Wi-Fi, or tap <strong>Invite Device</strong> to pair across networks.
           </div>
-
-          <!-- Orbiting Connected Nodes -->
-          <div id="peersLayer" class="peers-layer"></div>
-
-          <div class="radar-footer-text" id="radarStatusText">Scanning for nearby devices…</div>
         </div>
 
-        <div class="bento-grid-2">
-          <button id="discAutoSaveCard" class="bento mini-stat clickable" type="button">
-            <div class="mini-stat-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-            </div>
-            <div class="mini-stat-title" id="discAutoSaveTitle">Auto-Save: ON</div>
-            <div class="mini-stat-sub" id="discAutoSaveSub">Tap to toggle saving</div>
-          </button>
-
-          <button id="discLanCard" class="bento mini-stat clickable" type="button">
-            <div class="mini-stat-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
-            </div>
-            <div class="mini-stat-title" id="discLanTitle">Same Wi-Fi / LAN</div>
-            <div class="mini-stat-sub" id="discLanSub">Fastest Local P2P</div>
-          </button>
-        </div>
-
-        <div id="emptyHint" class="bento empty-tip">
-          <strong>Open OpenTransfer</strong> on another device on your Wi-Fi to see it appear above.
-          On different networks? Tap the top card or <strong>Room</strong> below for a 6-digit code &amp; QR.
+        <div class="network-footer">
+          <div class="net-meta-row">
+            <span class="net-meta-icon" aria-hidden="true">⇄</span>
+            <span id="netMetaAutoSave">Auto-Save: ON</span>
+          </div>
+          <div class="net-meta-row">
+            <span class="net-meta-icon" aria-hidden="true">📁</span>
+            <span id="netMetaFolder">Downloads (Default)</span>
+          </div>
+          <div class="net-meta-row">
+            <span class="net-meta-icon" aria-hidden="true">◉</span>
+            <span id="netMetaPing" class="mono">Latency: — ms</span>
+          </div>
         </div>
       </section>
 
-      <!-- ==================== SCREEN 02: FILE SELECTION & STAGING ==================== -->
-      <section id="viewFiles" class="view" aria-label="File Selection and Staging">
-        <div class="bento top-status-card send-header-card">
-          <div class="top-status-left">
-            <div class="room-title" id="filesRoomTitle">Same Wi-Fi</div>
-            <span class="peach-pill" id="filesRoutePill">P2P Ready</span>
+      <!-- COLUMN 2 / MOBILE HERO / TABLET RIGHT TOP: DROPZONE + TARGETS + TEXT BAR -->
+      <section class="panel panel-send" aria-label="Send files and text">
+        <div class="panel-head desktop-only-flex">
+          <h2 class="panel-title">The Drag-and-Drop Dropzone</h2>
+        </div>
+
+        <!-- Unified File Picker -->
+        <input id="filePicker" type="file" multiple hidden />
+
+        <!-- Dropzone (Transforms into Circular Hero Button on Phone, Full Dashed Card on Tablet/PC) -->
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Tap to send files or drag files here">
+          <div class="dz-halo h1" aria-hidden="true"></div>
+          <div class="dz-halo h2" aria-hidden="true"></div>
+          <div class="dz-core">
+            <div class="dz-arrow-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/><path d="M5 19h14"/></svg>
+            </div>
+            <div class="dz-title-mobile">TAP TO<br />SEND FILES</div>
+            <div class="dz-title-wide">DRAG FILES HERE<br />OR CLICK TO BROWSE</div>
+            <div class="dz-sub-wide">Files instantly transfer directly to the selected device</div>
           </div>
-          <div class="target-select-wrap">
-            <label class="tiny-label" for="peerSelect">Sending to:</label>
-            <select id="peerSelect" class="bento-select"></select>
+        </div>
+        <div class="dz-mobile-hint">or drag files directly here</div>
+
+        <!-- Quick Target / Immediate Connected Devices Bar -->
+        <div class="targets-card">
+          <div class="targets-head">
+            <span class="targets-title">Immediate Connected Devices</span>
+            <span class="targets-sub">Tap to share directly with:</span>
+          </div>
+          <div id="targetChips" class="target-chips"></div>
+          <div id="mobileEmptyHint" class="empty-inline mobile-only-block">
+            Waiting for another device… Open this page on your other device or tap <strong>Invite</strong> above.
           </div>
         </div>
 
-        <div class="bento staging-card">
-          <div class="staging-head">
-            <h2 class="section-heading">File Selection Module</h2>
-            <button id="viewFeedQuickBtn" class="mini-chip feed-link-chip" type="button">
-              Feed <span id="feedBadgeInline" class="count-dot hidden">0</span>
+        <!-- Compact Inline Text / AI Prompt Beam Bar -->
+        <form id="textBeamForm" class="text-beam-bar" autocomplete="off">
+          <textarea id="msgInput" class="text-beam-input" rows="1" placeholder="Paste text or AI prompt…"></textarea>
+          <div class="text-beam-actions">
+            <button id="pasteTextBtn" class="btn-soft sm" type="button" title="Paste from clipboard">Paste</button>
+            <button id="sendTextBtn" class="btn-sage sm" type="submit">Send</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- COLUMN 3 / MOBILE LOWER / TABLET RIGHT BOTTOM: INBOX & AUTO-SAVED FEED -->
+      <section class="panel panel-inbox" aria-label="Automatic transfer and inbox">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">
+              <span class="desktop-only-inline">Automatic Transfer &amp; Inbox</span>
+              <span class="mobile-tablet-inline">Received Files <span class="muted-paren">(Auto-Saved)</span></span>
+            </h2>
+            <div class="panel-sub desktop-only-block">Auto-Received Files</div>
+          </div>
+          <span id="recvCount" class="count-badge mono">0</span>
+        </div>
+
+        <!-- Inline Received Cards -->
+        <div id="recvList" class="recv-list">
+          <div class="recv-empty">Nothing received yet. Incoming files auto-save here with one-tap access.</div>
+        </div>
+
+        <!-- Inbox Controls -->
+        <div class="inbox-controls">
+          <div class="inbox-btn-stack">
+            <button id="openFolderBtn" class="btn-outline full" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+              <span id="openFolderLabel">Save Folder</span>
+            </button>
+            <button id="clearRecvBtn" class="btn-outline full subtle" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              <span>Clear History</span>
             </button>
           </div>
 
-          <div class="category-chips" role="tablist" aria-label="Content type">
-            <button class="cat-chip active" data-cat="photos" type="button" role="tab" aria-selected="true">Photos</button>
-            <button class="cat-chip" data-cat="videos" type="button" role="tab" aria-selected="false">Videos</button>
-            <button class="cat-chip" data-cat="docs" type="button" role="tab" aria-selected="false">Docs</button>
-            <button class="cat-chip" data-cat="audio" type="button" role="tab" aria-selected="false">Audio</button>
-            <button class="cat-chip" data-cat="clipboard" type="button" role="tab" aria-selected="false">Clipboard</button>
-          </div>
-
-          <!-- File Dropzone Pane -->
-          <div id="filesDropPane">
-            <div id="dropzone" class="aurora-dropzone" tabindex="0" role="button" aria-label="Drag and drop files here or tap to browse">
-              <div class="aurora-dither"></div>
-              <input id="filePicker" type="file" multiple hidden />
-              <div class="dz-inner">
-                <div class="dz-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                </div>
-                <div class="dz-title">Drag &amp; Drop Files Here</div>
-                <div class="dz-sub">or Tap to Browse</div>
-              </div>
-              <div id="stagedList" class="staged-list hidden"></div>
-            </div>
-            <div class="staging-summary">
-              <span id="stagedSummary">0 items selected (0 B total)</span>
-              <button id="clearStagedBtn" class="text-link hidden" type="button">Clear all</button>
-            </div>
-          </div>
-
-          <!-- Clipboard / Text Beam Pane -->
-          <div id="clipboardPane" class="clipboard-pane hidden">
-            <textarea id="msgInput" class="bento-textarea" rows="5" placeholder="Paste text, links, or huge AI prompts to beam directly…"></textarea>
-            <div class="clipboard-actions">
-              <button id="pasteTextBtn" class="bento-btn cream" type="button">Paste from Clipboard</button>
-              <button id="clearTextBtn" class="bento-btn cream" type="button">Clear</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="bento-grid-2">
-          <button id="filesAutoSaveCard" class="bento mini-stat compact clickable" type="button">
-            <div class="mini-stat-check" id="filesAutoSaveIcon">✓</div>
-            <div>
-              <div class="mini-stat-micro">Auto-Save:</div>
-              <div class="mini-stat-title" id="filesAutoSaveTitle">ON</div>
-            </div>
-          </button>
-
-          <button id="filesTargetCard" class="bento mini-stat compact clickable" type="button">
-            <div class="mini-stat-icon sm" id="filesTargetIcon"></div>
-            <div>
-              <div class="mini-stat-micro">Selected Device:</div>
-              <div class="mini-stat-title truncate" id="filesTargetName">None</div>
-            </div>
-          </button>
-        </div>
-
-        <button id="sendCtaBtn" class="cta-gold" type="button">
-          <span id="sendCtaLabel">TAP TO SEND FILES</span>
-          <span class="cta-arrow" aria-hidden="true">→</span>
-        </button>
-      </section>
-
-      <!-- ==================== SCREEN 03: ACTIVE P2P FILE TRANSFER ==================== -->
-      <section id="viewTransfer" class="view" aria-label="Active P2P File Transfer">
-        <div class="bento top-status-card">
-          <div class="top-status-left row">
-            <div class="square-icon-box" aria-hidden="true">⇄</div>
-            <div>
-              <div class="room-title" id="xferRoomTitle">Same Wi-Fi</div>
-              <div class="room-sub" id="xferDirectionSub">Ready to transfer</div>
-            </div>
-          </div>
-          <span class="coral-pill" id="xferLivePill">Idle</span>
-        </div>
-
-        <div class="bento aurora-box xfer-hero">
-          <div class="aurora-dither"></div>
-
-          <div class="ring-dial-wrap">
-            <svg class="ring-dial" viewBox="0 0 180 180" aria-hidden="true">
-              <defs>
-                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFF9F0" />
-                  <stop offset="100%" stop-color="#FFD166" />
-                </linearGradient>
-              </defs>
-              <circle class="ring-track" cx="90" cy="90" r="72" />
-              <circle id="xferRingFill" class="ring-progress" cx="90" cy="90" r="72" stroke-dasharray="452.39" stroke-dashoffset="452.39" />
-            </svg>
-            <div class="ring-center">
-              <div id="xferPct" class="ring-pct">0%</div>
-              <div id="xferStateLabel" class="ring-state">Complete</div>
-              <div id="xferBytesLabel" class="ring-bytes">0 B of 0 B</div>
-            </div>
-          </div>
-
-          <div class="beam-row">
-            <div class="beam-node">
-              <div id="beamFromIcon" class="beam-avatar"></div>
-              <div id="beamFromName" class="beam-name">You</div>
-            </div>
-            <div class="beam-track" aria-hidden="true">
-              <span class="beam-arrow">→</span>
-              <div class="beam-stream"><span class="beam-spark"></span></div>
-              <span class="beam-arrow">→</span>
-            </div>
-            <div class="beam-node">
-              <div id="beamToIcon" class="beam-avatar"></div>
-              <div id="beamToName" class="beam-name">Device</div>
-            </div>
-          </div>
-
-          <div class="speed-badge-wrap">
-            <div class="speed-badge">
-              <span class="amber-glow-dot"></span>
-              <span id="xferSpeedBadge">0 B/s</span>
-            </div>
-            <div id="xferEtaLabel" class="xfer-eta">Waiting for transfer…</div>
-          </div>
-        </div>
-
-        <div class="bento-grid-2">
-          <div class="bento stat-card">
-            <div class="stat-head">⚡ Transfer Speed</div>
-            <div id="xferPeakText" class="stat-body">Peak: 0 B/s • P2P Direct Connection</div>
-          </div>
-          <div class="bento stat-card">
-            <div class="stat-head">📄 Current File</div>
-            <div id="xferFileName" class="stat-body truncate">—</div>
-            <div class="mini-track"><div id="xferMiniFill" class="mini-fill"></div></div>
-          </div>
-        </div>
-
-        <div id="xferControls" class="xfer-controls">
-          <button id="pauseTransferBtn" class="bento-btn cream full" type="button">PAUSE TRANSFER</button>
-          <button id="cancelTransferBtn" class="text-cancel-btn" type="button">CANCEL</button>
-        </div>
-      </section>
-
-      <!-- ==================== SCREEN 04: TRANSFER COMPLETE & FEED ==================== -->
-      <section id="viewFeed" class="view" aria-label="Transfer Complete and Received Feed">
-        <div class="bento top-status-card stacked-mobile">
-          <div class="room-title" id="feedRoomTitle">Received on This Device</div>
-          <div class="pill-row">
-            <span id="feedStatusPill" class="mint-pill">Ready</span>
-            <span id="feedSavedPill" class="cream-pill">Saved to Device</span>
-          </div>
-        </div>
-
-        <div id="completeHero" class="bento aurora-box complete-hero hidden">
-          <div class="aurora-dither"></div>
-          <div class="sunburst-bg"></div>
-          <div class="celebrate-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          </div>
-          <h2 class="complete-title">Transfer Complete!</h2>
-          <div id="completeSub" class="complete-sub">✨ 1 File Received • 0 B 🎉</div>
-          <div id="completeFolderPill" class="complete-folder-pill">
-            📁 Auto-saved to Downloads folder
-          </div>
-        </div>
-
-        <div class="bento feed-card">
-          <div class="staging-head">
-            <h2 class="section-heading">Received Files <span id="recvCount" class="count-pill">0</span></h2>
-            <button id="clearRecvBtn" class="mini-chip danger-chip" type="button">Clear</button>
-          </div>
-          <div id="recvList" class="recv-grid">
-            <div class="recv-empty">Nothing received yet. Select a device on <strong>Discovery</strong> to start transferring!</div>
-          </div>
-        </div>
-
-        <div class="bento-grid-3">
-          <button id="feedViewFolderBtn" class="bento quick-tile clickable" type="button">
-            <span class="qt-icon" aria-hidden="true">📁</span>
-            <span class="qt-label" id="feedFolderLabel">View Folder</span>
-          </button>
-          <button id="feedShareLinkBtn" class="bento quick-tile clickable" type="button">
-            <span class="qt-icon" aria-hidden="true">🔗</span>
-            <span class="qt-label">Share Link</span>
-          </button>
-          <button id="feedAutoSaveBtn" class="bento quick-tile clickable" type="button">
-            <span class="qt-icon" id="feedAutoSaveIcon" aria-hidden="true">✓</span>
-            <span class="qt-label" id="feedAutoSaveLabel">Auto-save: ON</span>
-          </button>
-        </div>
-
-        <button id="feedDoneBtn" class="cta-gold" type="button">DONE</button>
-      </section>
-
-      <!-- ==================== SCREEN 05: ROOM HUB ==================== -->
-      <section id="viewRoom" class="view" aria-label="Room Hub">
-        <div class="bento top-status-card stacked-mobile">
-          <div class="room-title" id="hubRoomTitle">Pair Across Networks</div>
-          <div class="pill-row">
-            <span id="hubActivePill" class="peach-pill">Same Wi-Fi Only</span>
-            <span class="cream-pill">📶 P2P + Auto-Relay</span>
-          </div>
-        </div>
-
-        <div class="bento aurora-box room-hero">
-          <div class="aurora-dither"></div>
-
-          <!-- Active Room QR Pane -->
-          <div id="activeRoomPane" class="hidden">
-            <div class="qr-bento-card">
-              <div class="qr-frame"><img id="roomQrImg" src="" alt="Room QR Code" /></div>
-              <div class="qr-caption">Scan to join room <strong id="roomCodeBig">#------</strong></div>
-              <code id="roomShareUrl" class="qr-url-code"></code>
-              <button id="copyRoomLinkBtn" class="bento-btn soft full" type="button">📋 Copy Room Link</button>
-            </div>
-            <button id="leaveRoomBtn" class="leave-room-btn" type="button">Leave Room</button>
-          </div>
-
-          <!-- Join / Create Room Pane -->
-          <div id="joinRoomPane" class="join-bento-card">
-            <h2 class="join-title">Connect Across Different Networks</h2>
-            <p class="join-sub">Create a 6-digit code &amp; QR, or enter your other device's code — no app install needed.</p>
-            <button id="createRoomBtn" class="cta-gold sm" type="button">Create New Room Code &amp; QR</button>
-            <div class="join-divider">or join an existing room</div>
-            <form id="joinForm" class="join-form">
-              <input id="joinCodeInput" class="bento-input mono" type="text" maxlength="12" placeholder="6-digit code" autocomplete="off" />
-              <button class="bento-btn coral" type="submit">Join</button>
-            </form>
-          </div>
-
-          <!-- Connected Devices Sub-Tray -->
-          <div class="devices-tray-wrap">
-            <div id="hubDevicesTray" class="devices-tray"></div>
-          </div>
-        </div>
-
-        <button id="inviteShareBtn" class="cta-gold" type="button">INVITE DEVICE / SHARE ROOM</button>
-      </section>
-
-      <!-- ==================== SETTINGS VIEW (Network & Preferences) ==================== -->
-      <section id="viewSettings" class="view" aria-label="Network and App Settings">
-        <div class="bento top-status-card stacked-mobile">
-          <div class="room-title">Network &amp; Settings</div>
-          <div class="pill-row">
-            <span class="peach-pill" id="settingsEnvPill">Browser PWA</span>
-            <span class="cream-pill" id="settingsVerPill">v2.0.0</span>
-          </div>
-        </div>
-
-        <div class="bento settings-identity">
-          <div class="identity-left">
-            <div id="settingsAvatar" class="beam-avatar dark"></div>
-            <div>
-              <div class="identity-name" id="settingsName">You</div>
-              <div class="identity-meta" id="settingsMeta">Device</div>
-            </div>
-          </div>
-          <button id="settingsRenameBtn" class="bento-btn cream sm" type="button">Rename</button>
-        </div>
-
-        <div class="bento-grid-2">
-          <div class="bento toggle-card">
-            <div class="toggle-copy">
-              <strong>Auto-Save to Device</strong>
-              <span id="settingsAutoSaveDesc">Downloads on complete</span>
-            </div>
-            <button id="settingsAutoSaveSwitch" class="chunky-switch on" type="button" role="switch" aria-checked="true" aria-label="Auto-Save to Device">
+          <div class="autosave-row">
+            <span id="autoSaveLabel" class="autosave-text">Auto-Save to Downloads: <strong>ON</strong></span>
+            <button id="autoSaveSwitch" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Auto-Save files">
               <span class="switch-knob"></span>
             </button>
           </div>
-
-          <div class="bento toggle-card">
-            <div class="toggle-copy">
-              <strong>Allow Remote Relay</strong>
-              <span id="settingsRelayDesc">Encrypted Fallback Active</span>
-            </div>
-            <button id="settingsRelaySwitch" class="chunky-switch on" type="button" role="switch" aria-checked="true" aria-label="Allow Remote Relay">
-              <span class="switch-knob"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="bento conn-type-card">
-          <div class="conn-type-left">
-            <span class="conn-antenna" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
-            </span>
-            <div>
-              <strong>Connection Type:</strong>
-              <span>High-Speed LAN Prioritized</span>
-            </div>
-          </div>
-          <span id="pingLatencyStat" class="mono-stat">— ms ping</span>
-        </div>
-
-        <button id="settingsFolderBtn" class="bento conn-type-card clickable" type="button">
-          <div class="conn-type-left">
-            <span class="conn-antenna" aria-hidden="true">📁</span>
-            <div class="align-left">
-              <strong>Save Folder</strong>
-              <span id="settingsFolderSub">Browser Default (Tap to configure)</span>
-            </div>
-          </div>
-          <span id="saveFolderBtnLabel" class="coral-pill sm">Guide</span>
-        </button>
-
-        <div class="bento about-card">
-          <strong>End-to-End Privacy</strong>
-          <p>Zero files or messages are stored on any server. Direct connections use WebRTC DTLS; remote fallback uses ephemeral ECDH P-256 + AES-256-GCM encryption with OPFS disk streaming.</p>
         </div>
       </section>
     </main>
 
-    <!-- Floating Live Incoming Progress Banner (visible across all tabs) -->
-    <div id="incomingOverlay" class="incoming-overlay hidden" aria-live="polite">
-      <div id="incomingOverlayList" class="incoming-list"></div>
-    </div>
-
-    <!-- Bottom Navigation Bar -->
-    <nav class="bottom-nav" aria-label="Primary navigation">
-      <button class="nav-item active" data-tab="discovery" type="button">
-        <span class="nav-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-        </span>
-        <span class="nav-label">Discovery</span>
-      </button>
-
-      <button class="nav-item" data-tab="files" type="button">
-        <span class="nav-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-          <span id="navFilesDot" class="nav-dot hidden"></span>
-        </span>
-        <span class="nav-label">Files</span>
-      </button>
-
-      <button class="nav-item" data-tab="room" type="button">
-        <span class="nav-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </span>
-        <span class="nav-label" id="roomNavLabel">Room</span>
-      </button>
-
-      <button class="nav-item" data-tab="settings" type="button">
-        <span class="nav-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </span>
-        <span class="nav-label">Settings</span>
-      </button>
-    </nav>
+    <!-- MOBILE BOTTOM ROOM BAR (matches Phone Spec 01) -->
+    <footer class="mobile-footer">
+      <div class="m-footer-code">
+        <span id="mobileFooterLabel">Room:</span>
+        <strong id="mobileFooterValue" class="mono">Same Wi-Fi</strong>
+      </div>
+      <div class="m-footer-actions">
+        <button id="mobileCopyLinkBtn" class="btn-soft sm" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy Link</span>
+        </button>
+      </div>
+    </footer>
   </div>
 
-  <!-- Folder Setup Modal -->
-  <div id="folderModal" class="modal hidden" role="dialog" aria-modal="true">
+  <!-- Floating Incoming Transfer Banner (always visible if receiving while sheet is dismissed) -->
+  <div id="incomingOverlay" class="incoming-overlay hidden" aria-live="polite">
+    <div id="incomingOverlayList" class="incoming-overlay-list"></div>
+  </div>
+
+  <!-- ==================== ACTIVE TRANSFER SHEET (Spec 02: Light & Dark) ==================== -->
+  <div id="transferModal" class="sheet-modal hidden" role="dialog" aria-modal="true" aria-label="Active file transfer">
+    <div class="backdrop" id="transferBackdrop"></div>
+    <div class="sheet-card">
+      <div class="sheet-top-bar">
+        <span id="xferHeaderText" class="mono">Transferring…</span>
+        <button id="minimizeXferBtn" class="sheet-x" type="button" title="Minimize" aria-label="Minimize">—</button>
+      </div>
+
+      <div class="sheet-body center">
+        <div class="progress-ring-wrap">
+          <svg class="progress-ring" viewBox="0 0 180 180" aria-hidden="true">
+            <circle class="pr-track" cx="90" cy="90" r="76" />
+            <circle id="xferRingFill" class="pr-fill" cx="90" cy="90" r="76" stroke-dasharray="477.52" stroke-dashoffset="477.52" />
+          </svg>
+          <div class="pr-center">
+            <span id="xferRingPct" class="pr-pct mono">0%</span>
+          </div>
+        </div>
+
+        <h2 id="xferCompleteHeading" class="xfer-heading">0% Complete</h2>
+        <div id="xferBytesSub" class="xfer-sub mono">0 B of 0 B sent</div>
+
+        <div id="xferSpeedPill" class="xfer-speed-pill mono">0 B/s • Connecting</div>
+
+        <div class="xfer-route">
+          <div id="xferRouteText" class="xfer-route-names">You → Peer</div>
+          <svg id="xferWave" class="xfer-wave" viewBox="0 0 180 28" aria-hidden="true">
+            <path class="wave-line" d="M 4 14 Q 24 14 40 14 T 70 14 C 82 2, 92 26, 104 14 C 114 4, 124 22, 136 14 L 164 14" />
+            <circle class="wave-dot" cx="164" cy="14" r="5" />
+          </svg>
+          <div id="xferEtaText" class="xfer-eta">Starting transfer…</div>
+        </div>
+
+        <div class="tray-box">
+          <div class="tray-title">Immediate File Tray</div>
+          <div id="xferTrayList" class="tray-list"></div>
+        </div>
+
+        <div class="xfer-actions">
+          <button id="pauseXferBtn" class="btn-outline full" type="button">Pause</button>
+          <button id="cancelXferBtn" class="btn-text-danger" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="sheet-footer-bar mono" id="xferFooterText">Secure P2P</div>
+    </div>
+  </div>
+
+  <!-- ==================== FILE RECEIVED & AUTO-SAVED SHEET (Spec 03: Light & Dark) ==================== -->
+  <div id="completeModal" class="sheet-modal hidden" role="dialog" aria-modal="true" aria-label="Files received">
+    <div class="backdrop" data-close="completeModal"></div>
+    <div class="sheet-card">
+      <div class="sheet-top-bar">
+        <span id="completeHeaderText" class="mono">File Received</span>
+        <button class="sheet-x" data-close="completeModal" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="sheet-body center">
+        <div class="done-circle" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+
+        <h2 class="xfer-heading">Files Received!</h2>
+        <div id="completeSummarySub" class="xfer-sub">1 File Auto-Saved • 0 B total</div>
+        <div id="completeFolderNote" class="folder-note">📁 Saved to your Downloads folder</div>
+
+        <div class="tray-box">
+          <div class="tray-title">Received items:</div>
+          <div id="completeItemsList" class="tray-list"></div>
+        </div>
+
+        <div class="complete-actions">
+          <button id="completeOpenFolderBtn" class="btn-sage full" type="button">
+            <span>Open Folder</span>
+            <small id="completeOpenFolderSub">opens local downloads</small>
+          </button>
+          <button id="completeSendMoreBtn" class="btn-outline full" type="button">Send More Files</button>
+        </div>
+
+        <div class="autosave-row compact">
+          <span id="completeAutoSaveLabel" class="autosave-text">Auto-save downloads: <strong>ON</strong></span>
+          <button id="completeAutoSaveSwitch" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Auto-save downloads">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sheet-footer-bar mono" id="completeFooterText">Secure P2P</div>
+    </div>
+  </div>
+
+  <!-- ==================== INVITE DEVICE / ROOM QR MODAL ==================== -->
+  <div id="roomModal" class="sheet-modal hidden" role="dialog" aria-modal="true" aria-label="Pair across networks">
+    <div class="backdrop" data-close="roomModal"></div>
+    <div class="sheet-card">
+      <div class="sheet-top-bar">
+        <span>Invite Device / Room Pairing</span>
+        <button class="sheet-x" data-close="roomModal" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="sheet-body">
+        <div id="activeRoomPane" class="hidden room-active-pane">
+          <div class="qr-card">
+            <img id="roomQrImg" src="" alt="Room QR Code" />
+          </div>
+          <div class="room-big-code mono" id="roomCodeBig">------</div>
+          <code id="roomShareUrl" class="room-share-url mono"></code>
+          <div class="room-btn-row">
+            <button id="copyRoomLinkBtn" class="btn-sage full" type="button">Copy Invite Link</button>
+            <button id="leaveRoomBtn" class="btn-outline danger full" type="button">Leave Room</button>
+          </div>
+        </div>
+
+        <div id="joinRoomPane" class="room-join-pane">
+          <p class="modal-lead">Devices on the same Wi-Fi connect automatically. Use a 6-digit room code or QR link to transfer across different networks (e.g. Wi-Fi ↔ 4G/5G).</p>
+          <button id="createRoomBtn" class="btn-sage full" type="button">Create New Room Code &amp; QR</button>
+          <div class="or-divider">or join an existing room</div>
+          <form id="joinForm" class="join-form">
+            <input id="joinCodeInput" class="text-input mono" type="text" maxlength="12" placeholder="Enter 6-digit code" autocomplete="off" />
+            <button class="btn-outline sage" type="submit">Join</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="sheet-modal hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="backdrop" data-close="settingsModal"></div>
+    <div class="sheet-card">
+      <div class="sheet-top-bar">
+        <span>Settings</span>
+        <button class="sheet-x" data-close="settingsModal" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="sheet-body settings-stack">
+        <div class="setting-row">
+          <div>
+            <div class="setting-title" id="settingsDeviceName">You</div>
+            <div class="setting-sub mono" id="settingsDeviceMeta">Device</div>
+          </div>
+          <button id="renameBtn" class="btn-soft sm" type="button">Rename</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Appearance</div>
+            <div class="setting-sub" id="settingsThemeDesc">Light Sage &amp; Seafoam</div>
+          </div>
+          <div class="segmented" role="group" aria-label="Theme">
+            <button id="themeLightBtn" class="seg-btn active" type="button">Light</button>
+            <button id="themeDarkBtn" class="seg-btn" type="button">Dark</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Auto-Save to Device</div>
+            <div class="setting-sub">Download received files automatically</div>
+          </div>
+          <button id="settingsAutoSaveSwitch" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Auto-Save to Device">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Allow Remote Relay</div>
+            <div class="setting-sub" id="settingsRelayDesc">E2E Encrypted Fallback Active</div>
+          </div>
+          <button id="settingsRelaySwitch" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Allow Remote Relay">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Save Folder</div>
+            <div class="setting-sub" id="settingsFolderDesc">Browser Default Downloads</div>
+          </div>
+          <button id="settingsFolderBtn" class="btn-soft sm" type="button">Configure</button>
+        </div>
+
+        <div class="setting-row compact-info">
+          <div>
+            <div class="setting-title">Network Latency</div>
+            <div class="setting-sub">Direct LAN prioritized automatically</div>
+          </div>
+          <span id="settingsPingStat" class="mono ping-chip">— ms</span>
+        </div>
+
+        <div class="privacy-note">
+          <strong>OpenTransfer v3.0.0</strong> · Zero server storage. Direct WebRTC DTLS on Wi-Fi/P2P; ephemeral ECDH P-256 + AES-256-GCM relay fallback with OPFS disk streaming.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FOLDER GUIDE MODAL ==================== -->
+  <div id="folderModal" class="sheet-modal hidden" role="dialog" aria-modal="true" aria-label="Folder setup">
     <div class="backdrop" data-close="folderModal"></div>
-    <div class="bento modal-card">
-      <div class="modal-head">
-        <h3>Save to &ldquo;OpenTransfer&rdquo; Folder</h3>
-        <button class="modal-x" data-close="folderModal" type="button" aria-label="Close">×</button>
+    <div class="sheet-card">
+      <div class="sheet-top-bar">
+        <span>OpenTransfer Save Folder</span>
+        <button class="sheet-x" data-close="folderModal" type="button" aria-label="Close">×</button>
       </div>
-      <p class="modal-sub">Unlike native apps (like LocalSend), websites run inside the browser sandbox and cannot silently create their own iOS/Android app folder:</p>
-
-      <div class="folder-steps">
-        <div class="folder-step">
+      <div class="sheet-body settings-stack">
+        <p class="modal-lead">Unlike native apps (like LocalSend), browsers sandbox websites and can’t silently create OS app folders on iOS/Android:</p>
+        <div class="guide-box">
           <strong>Windows / Mac (Chrome or Edge)</strong>
-          <span>Tap <em>Choose Folder</em> below, select your <code>Downloads</code> folder (or create <code>Downloads\OpenTransfer</code>). Only OpenTransfer files save into <code>OpenTransfer\</code> — your browser&rsquo;s default Downloads folder stays unchanged.</span>
+          <span>Tap <em>Choose Folder</em> below and select <code>Downloads</code> (or create <code>Downloads\OpenTransfer</code>). Only OpenTransfer files save into <code>OpenTransfer\</code> — your global Downloads setting stays untouched.</span>
         </div>
-        <div class="folder-step">
+        <div class="guide-box">
           <strong>iPhone / iPad (Safari)</strong>
-          <span>Files auto-download to your normal <strong>Downloads</strong> folder (no global setting changed). Tap <strong>Save to Files</strong> on any received file to place it in an <strong>OpenTransfer</strong> folder.</span>
+          <span>Files auto-download to your normal <strong>Downloads</strong> folder. Tap <strong>Files</strong> on any received item to save it into an <strong>OpenTransfer</strong> folder via the share sheet.</span>
         </div>
-        <div class="folder-step">
+        <div class="guide-box">
           <strong>Android (Chrome)</strong>
-          <span>Files auto-download to your normal <strong>Downloads</strong> folder (no global setting changed). Tap <strong>Save to Files</strong> on a received file to share/save it into a dedicated folder.</span>
+          <span>Files auto-download to your normal <strong>Downloads</strong> folder. Tap <strong>Files</strong> on any received item to save/share it where you want.</span>
         </div>
-      </div>
-
-      <div class="folder-modal-actions">
-        <button id="chooseFolderModalBtn" class="cta-gold sm hidden" type="button">Choose Downloads\OpenTransfer Folder</button>
-        <button id="forgetFolderBtn" class="bento-btn danger sm full hidden" type="button">Reset Folder to Browser Default</button>
-        <button class="bento-btn cream sm full" data-close="folderModal" type="button">Got It</button>
+        <button id="chooseFolderModalBtn" class="btn-sage full hidden" type="button">Choose Downloads\OpenTransfer Folder</button>
+        <button id="forgetFolderBtn" class="btn-outline danger full hidden" type="button">Reset to Browser Default</button>
+        <button class="btn-outline full" data-close="folderModal" type="button">Got It</button>
       </div>
     </div>
   </div>
 
   <div id="toastStack" class="toast-stack"></div>
-  <script src="/static/app.js?v=2.0.0"></script>
+  <script src="/static/app.js?v=3.0.0"></script>
 </body>
 </html>

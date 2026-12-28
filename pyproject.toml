@@ -1,6 +1,6 @@
 [project]
 name = "opentransfer"
-version = "2.0.0"
+version = "3.0.0"
 description = "Zero-install browser peer-to-peer file and text transfer with automatic WebSocket relay fallback"
 readme = "README.md"
 license = { text = "MIT" }

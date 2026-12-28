@@ -2,6 +2,16 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [3.0.0] - 2026-12-28
+### Changed
+- **Dedicated Multi-Viewport Responsive Architecture:** Rebuilt the interface with three purpose-built layouts instead of a stretched mobile view — zero bottom tab bars or buried sub-menus:
+  - **Phone (`< 768px`):** Single-column core stack with compact room status card, large circular **`TAP TO SEND FILES`** hero button, inline **Paste & Send Text** bar, horizontal one-tap device chips (+ **`Send to All`**), inline auto-saved received feed, and compact footer room/copy bar.
+  - **Tablet (`768px–1199px`):** Dual-pane hub — Left pane with concentric device radar, quick device cards, and status summary; Right pane with dashed dropzone, quick target chips, inline text beam bar, and auto-received feed.
+  - **Desktop (`>= 1200px`):** Full 3-column workspace — Connected Network radar & quick cards (Col 1), full-height Drag-and-Drop dropzone + inline text beam bar (Col 2), and Automatic Transfer & Inbox queue with thumbnails, Open Folder, Clear History, and Auto-Save toggle (Col 3).
+- **Light Sage & Seafoam + Midnight Dark Theme System:** Defaults to calm alabaster/white/sage (`#F6F7F4`, `#FFFFFF`, `#DCE3DC`, `#5E826B`, `#8FB09D`) with a one-tap **Midnight Blue-Black & Sage** dark mode (`#0B0F19`, `#131926`, `#263147`, `#7FA68E`, `#9EC2AE`) persisted in `localStorage`.
+- **Zero-Friction Instant Send & Multi-Recipient `Send to All`:** Picking or dropping files starts transferring immediately to the selected device (or auto-selects when only 1 device is online). When 2+ devices are connected, a **`Send to All`** chip broadcasts files or text to every peer.
+- **Active Transfer & Auto-Saved Completion Sheets:** Calm circular sage progress ring, animated wave connection line, speed/ETA, immediate file tray, **Pause / Resume**, two-way **Cancel**, minimize support, and an auto-saved completion summary sheet.
+
 ## [2.0.0] - 2026-12-28
 ### Changed
 - **Neo-Brutalist Aurora Bento Redesign:** Complete visual overhaul matching the 5-screen design spec — warm ivory cream (`#FFF9F0`) bento cards with ink-black (`#1A0F26`) borders and offset shadows, sunset aurora halftone focal zones (`#200B33` → `#A3206D` → `#FF5033` → `#FF9E22`), Space Grotesk + JetBrains Mono typography, and a persistent 4-tab bottom navigation bar (`Discovery`, `Files`, `Room`, `Settings`).
