@@ -4,7 +4,7 @@
 
 Just open the website on any two devices — **no app download, no account, no VPN**.
 
-[![Version](https://img.shields.io/badge/version-3.1.0-5e826b.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.2.0-5e826b.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.12%2B-34d399.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![License](https://img.shields.io/badge/license-MIT-a78bfa.svg)](LICENSE)

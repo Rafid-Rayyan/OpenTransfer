@@ -2,6 +2,10 @@
 
 All notable changes to **OpenTransfer** are documented in this file.
 
+## [3.2.0] - 2026-12-30
+### Added
+- **Unified Sent & Received Activity Feed:** Outgoing texts and files now appear in your own activity feed alongside received items, so you can track everything you've sent (with recipient name, timestamp, `↑ Sent` / `↓ From` badges, image thumbnails, one-click `Copy` on sent texts, and `Cancelled` status if stopped midway). Clearing history revokes both sent and received thumbnail URLs.
+
 ## [3.1.0] - 2026-12-28
 ### Added & Fixed
 - **Orbital Radar on ALL Viewports (Light & Dark):** Added the compact orbital radar (concentric rings, dashed crosshairs, rotating sage/seafoam conic sweep, centered self node, and orbiting peer badges with `LAN` / `P2P` / `Relay` / `Stale` mode tags) directly on Phone (`< 768px`) above the tactile **`TAP TO SEND FILES`** pill CTA, matching both Light Sage and Midnight Blue-Black Dark themes.

@@ -1,5 +1,5 @@
 /* =====================================================================
-   OpenTransfer v3.1.0 — Calm Sage & Seafoam Multi-Viewport Design System
+   OpenTransfer v3.2.0 — Calm Sage & Seafoam Multi-Viewport Design System
    Light Mode (Default): #F6F7F4 / #FFFFFF / #DCE3DC / #5E826B / #8FB09D
    Dark Mode:            #0B0F19 / #131926 / #263147 / #7FA68E / #9EC2AE
    Breakpoints: Phone (<768px) | Tablet (768–1199px) | Desktop (>=1200px)
@@ -789,6 +789,43 @@ button, input, textarea {
   flex-direction: column;
   align-items: stretch;
   gap: 7px;
+}
+
+.recv-card.sent-card {
+  background: color-mix(in srgb, var(--accent-tint) 62%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--accent-soft) 48%, var(--border));
+}
+
+.recv-card.cancelled-card {
+  background: color-mix(in srgb, var(--danger-bg) 55%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+
+.dir-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dir-pill.out {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+  background: var(--accent-tint);
+}
+
+.dir-pill.cancelled {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-bg);
 }
 
 .recv-thumb {

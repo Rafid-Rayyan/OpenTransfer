@@ -1958,11 +1958,23 @@
     }
     sendTextBtn.disabled = true;
     try {
+      const sentTo = [];
+      let lastRoute = "p2p";
       for (const peerId of targets) {
         const t = await getTransport(peerId);
         if (t.kind === "webrtc") t.dc.send(JSON.stringify({ type: "text", text }));
         else await sendRelay(peerId, { type: "text", text });
+        sentTo.push(peerName(peerId));
+        lastRoute = t.route || lastRoute;
       }
+      addReceived({
+        direction: "out",
+        kind: "text",
+        toName: sentTo.join(", "),
+        route: lastRoute,
+        text,
+        timeLabel: formatClock(),
+      });
       msgInput.value = "";
       msgInput.style.height = "";
       toast(
@@ -2072,12 +2084,37 @@
           }
 
           if (wasCancelled || state.cancelledOutgoing.has(id)) {
+            addReceived({
+              direction: "out",
+              kind: "file",
+              status: "cancelled",
+              toName: peerName(peerId),
+              route: t.route,
+              fileName: file.name,
+              fileSize: file.size,
+              mime: file.type || "",
+              timeLabel: formatClock(),
+              url: (file.type && file.type.startsWith("image/")) ? URL.createObjectURL(file) : null,
+            });
             toast("Transfer cancelled", "info");
             break;
           }
 
           if (t.kind === "webrtc") t.dc.send(JSON.stringify({ type: "file-end", id }));
           else await sendRelay(peerId, { type: "file-end", id });
+
+          addReceived({
+            direction: "out",
+            kind: "file",
+            status: "sent",
+            toName: peerName(peerId),
+            route: t.route,
+            fileName: file.name,
+            fileSize: file.size,
+            mime: file.type || "",
+            timeLabel: formatClock(),
+            url: (file.type && file.type.startsWith("image/")) ? URL.createObjectURL(file) : null,
+          });
         }
       }
 
@@ -2534,8 +2571,16 @@
     handleIncomingMeta(fromId, fromPeer, payload, "relay");
   }
 
-  // ---------- Inbox Feed Rendering ----------
+  function formatClock() {
+    try {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    } catch { return ""; }
+  }
+
+  // ---------- Activity Feed (Sent & Received) Rendering ----------
   function addReceived(item) {
+    if (!item.direction) item.direction = "in";
+    if (!item.timeLabel) item.timeLabel = formatClock();
     state.received.unshift(item);
     recvCount.textContent = String(state.received.length);
     renderReceivedList();
@@ -2546,19 +2591,34 @@
     if (!state.received.length) {
       const empty = document.createElement("div");
       empty.className = "recv-empty";
-      empty.textContent = "Nothing received yet. Incoming files auto-save here with one-tap access.";
+      empty.textContent = "Nothing sent or received yet. Files and texts you send or receive appear here.";
       recvList.appendChild(empty);
       return;
     }
 
     state.received.forEach((it) => {
+      const isOut = it.direction === "out";
+      const isCancelled = it.status === "cancelled";
+
       if (it.kind === "text") {
         const card = document.createElement("div");
-        card.className = "recv-card text-card";
+        card.className = `recv-card text-card${isOut ? " sent-card" : ""}`;
         const head = document.createElement("div");
         head.className = "recv-text-head";
         const fromSpan = document.createElement("span");
-        fromSpan.textContent = `From ${it.fromName}`;
+        const dirTag = document.createElement("span");
+        dirTag.className = `dir-pill${isOut ? " out" : ""}`;
+        dirTag.textContent = isOut ? `↑ Sent to ${it.toName || "Peer"}` : `↓ From ${it.fromName}`;
+        fromSpan.appendChild(dirTag);
+        if (it.timeLabel) {
+          const ts = document.createElement("span");
+          ts.className = "mono";
+          ts.style.marginLeft = "6px";
+          ts.style.fontSize = "10.5px";
+          ts.style.color = "var(--dim)";
+          ts.textContent = it.timeLabel;
+          fromSpan.appendChild(ts);
+        }
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
         copyBtn.className = "mini-action";
@@ -2579,8 +2639,8 @@
       }
 
       const card = document.createElement("div");
-      card.className = "recv-card";
-      if (it.mime && it.mime.startsWith("image/")) {
+      card.className = `recv-card${isOut ? " sent-card" : ""}${isCancelled ? " cancelled-card" : ""}`;
+      if (it.url && it.mime && it.mime.startsWith("image/")) {
         const img = document.createElement("img");
         img.className = "recv-thumb";
         img.src = it.url;
@@ -2601,36 +2661,50 @@
       nm.title = it.fileName;
       const meta = document.createElement("div");
       meta.className = "recv-meta";
-      meta.textContent = `${formatBytes(it.fileSize)}${it.folderSaved ? ` • ${it.folderLabel}/` : it.autoDownloaded ? " • Auto-Saved" : ""}`;
+      if (isOut) {
+        const timePart = it.timeLabel ? ` • ${it.timeLabel}` : "";
+        meta.textContent = `${formatBytes(it.fileSize)} • To ${it.toName || "Peer"}${timePart}`;
+      } else {
+        const saveTag = it.folderSaved ? ` • ${it.folderLabel}/` : it.autoDownloaded ? " • Auto-Saved" : "";
+        const timePart = it.timeLabel ? ` • ${it.timeLabel}` : "";
+        meta.textContent = `${formatBytes(it.fileSize)}${saveTag}${timePart}`;
+      }
       info.appendChild(nm);
       info.appendChild(meta);
 
       const right = document.createElement("div");
       right.className = "recv-right-actions";
-      const dl = document.createElement("a");
-      dl.className = "mini-action";
-      dl.href = it.dlUrl || it.url;
-      dl.download = it.fileName;
-      dl.rel = "noopener noreferrer";
-      dl.textContent = (it.folderSaved || it.autoDownloaded) ? "Save" : "Download";
-      right.appendChild(dl);
+      if (isOut) {
+        const badge = document.createElement("span");
+        badge.className = `dir-pill${isCancelled ? " cancelled" : " out"}`;
+        badge.textContent = isCancelled ? "Cancelled" : "↑ Sent";
+        right.appendChild(badge);
+      } else {
+        const dl = document.createElement("a");
+        dl.className = "mini-action";
+        dl.href = it.dlUrl || it.url;
+        dl.download = it.fileName;
+        dl.rel = "noopener noreferrer";
+        dl.textContent = (it.folderSaved || it.autoDownloaded) ? "Save" : "Download";
+        right.appendChild(dl);
 
-      if (typeof navigator.share === "function" && typeof navigator.canShare === "function") {
-        const sh = document.createElement("button");
-        sh.type = "button";
-        sh.className = "mini-action";
-        sh.textContent = "Files";
-        sh.addEventListener("click", async () => {
-          try {
-            const b = await fetch(it.url).then((r) => r.blob());
-            const f = new File([b], it.fileName, { type: it.mime || "application/octet-stream" });
-            if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: it.fileName });
-            else toast("Tap Save to download", "info");
-          } catch (err) {
-            if (!err || err.name !== "AbortError") toast("Could not open share sheet", "err");
-          }
-        });
-        right.appendChild(sh);
+        if (typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+          const sh = document.createElement("button");
+          sh.type = "button";
+          sh.className = "mini-action";
+          sh.textContent = "Files";
+          sh.addEventListener("click", async () => {
+            try {
+              const b = await fetch(it.url).then((r) => r.blob());
+              const f = new File([b], it.fileName, { type: it.mime || "application/octet-stream" });
+              if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: it.fileName });
+              else toast("Tap Save to download", "info");
+            } catch (err) {
+              if (!err || err.name !== "AbortError") toast("Could not open share sheet", "err");
+            }
+          });
+          right.appendChild(sh);
+        }
       }
 
       card.appendChild(info);

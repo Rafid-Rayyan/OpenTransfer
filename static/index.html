@@ -22,7 +22,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css?v=3.1.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.2.0" />
 </head>
 <body>
   <div class="app-frame">
@@ -184,22 +184,22 @@
         </form>
       </section>
 
-      <!-- COLUMN 3 / MOBILE LOWER / TABLET RIGHT BOTTOM: INBOX & AUTO-SAVED FEED -->
-      <section class="panel panel-inbox" aria-label="Automatic transfer and inbox">
+      <!-- COLUMN 3 / MOBILE LOWER / TABLET RIGHT BOTTOM: SENT & RECEIVED ACTIVITY -->
+      <section class="panel panel-inbox" aria-label="Transfer activity and inbox">
         <div class="panel-head">
           <div>
             <h2 class="panel-title">
-              <span class="desktop-only-inline">Automatic Transfer &amp; Inbox</span>
-              <span class="mobile-tablet-inline">Received Files <span class="muted-paren">(Auto-Saved)</span></span>
+              <span class="desktop-only-inline">Transfer Activity &amp; Inbox</span>
+              <span class="mobile-tablet-inline">Sent &amp; Received <span class="muted-paren">(Activity)</span></span>
             </h2>
-            <div class="panel-sub desktop-only-block">Auto-Received Files</div>
+            <div class="panel-sub desktop-only-block">Sent &amp; auto-received history</div>
           </div>
           <span id="recvCount" class="count-badge mono">0</span>
         </div>
 
-        <!-- Inline Received Cards -->
+        <!-- Inline Sent & Received Cards -->
         <div id="recvList" class="recv-list">
-          <div class="recv-empty">Nothing received yet. Incoming files auto-save here with one-tap access.</div>
+          <div class="recv-empty">Nothing sent or received yet. Files and texts you send or receive appear here.</div>
         </div>
 
         <!-- Inbox Controls -->
@@ -438,7 +438,7 @@
         </div>
 
         <div class="privacy-note">
-          <strong>OpenTransfer v3.1.0</strong> · Zero server storage. Parallel LAN/STUN/presence discovery with direct WebRTC DTLS on Wi-Fi/P2P, ephemeral ECDH P-256 + AES-256-GCM relay fallback, and OPFS disk streaming.
+          <strong>OpenTransfer v3.2.0</strong> · Zero server storage. Parallel LAN/STUN/presence discovery with direct WebRTC DTLS on Wi-Fi/P2P, ephemeral ECDH P-256 + AES-256-GCM relay fallback, and OPFS disk streaming.
         </div>
       </div>
     </div>
@@ -474,6 +474,6 @@
   </div>
 
   <div id="toastStack" class="toast-stack"></div>
-  <script src="/static/app.js?v=3.1.0"></script>
+  <script src="/static/app.js?v=3.2.0"></script>
 </body>
 </html>

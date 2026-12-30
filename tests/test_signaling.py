@@ -201,20 +201,20 @@ def test_lan_hint_replacement_and_stale_pruning():
             assert after == []
 
 
-def test_no_cache_headers_and_version_310():
+def test_no_cache_headers_and_version_320():
     with TestClient(create_app()) as c:
         r_root = c.get("/")
         assert r_root.status_code == 200
         assert "no-store" in r_root.headers.get("cache-control", "")
         assert "incomingOverlay" in r_root.text
-        assert "?v=3.1.0" in r_root.text
+        assert "?v=3.2.0" in r_root.text
 
         r_js = c.get("/static/app.js")
         assert r_js.status_code == 200
         assert "no-store" in r_js.headers.get("cache-control", "")
 
         h = c.get("/api/health").json()
-        assert h["version"] == "3.1.0"
+        assert h["version"] == "3.2.0"
         assert h["e2eRelay"] is True
         assert h["stalePeerSeconds"] == 14.0
 

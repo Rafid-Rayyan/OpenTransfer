@@ -395,7 +395,7 @@ class SignalingHub:
 
 def create_app() -> FastAPI:
     hub = SignalingHub()
-    app = FastAPI(title="OpenTransfer", version="3.1.0")
+    app = FastAPI(title="OpenTransfer", version="3.2.0")
     app.state.hub = hub
 
     app.add_middleware(
@@ -431,7 +431,7 @@ def create_app() -> FastAPI:
         return {
             "ok": True,
             "app": "OpenTransfer",
-            "version": "3.1.0",
+            "version": "3.2.0",
             "peers": len(hub.peers),
             "rooms": len(hub.rooms),
             "turnConfigured": _turn_is_configured(),
